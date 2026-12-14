@@ -119,6 +119,22 @@ Components specific to the product (a map, a route timeline, an invoice row) are
 - With no `part` given (`this.props.part ?? 'all'`), the file renders **every part in every variant**, labelled. Its own artboard is therefore the category's demo frame, while importers get one part.
 - Part props are prefixed only where two parts would clash.
 
+## Layered kits: a shared base plus one kit per area (`kitScope: "layered"`)
+
+For one canvas holding parts that belong together but need different components, such as a marketing site and the product dashboard.
+
+| Kit | Prefix | Holds | Imports from |
+|---|---|---|---|
+| `main` (base) | `ui-` | foundations (`ui-icon`, `ui-logo`, type), controls, feedback: whatever both areas use | itself |
+| `site` (area) | `ui-site-` | hero, pricing table, testimonial, footer | itself, `main` |
+| `dash` (area) | `ui-dash-` | sidebar, data table, chart card, filter bar | itself, `main` |
+
+- **One token set** (`main.tokens`) for all kits. An area that needs other values (denser rows, a second accent) gets extra tokens in the same `tokens.json`, never its own copy.
+- **Pages**: each area kit has its own page ("UI kit — Site", "UI kit — Dashboard") or a kit row on its screens page; the base kit has its own. `pages[].kit` names the kit each screens page uses, and the lint's `kit-scope` rule blocks a `site` screen importing a `dash` component (or the base kit importing an area kit).
+- **Where a new component goes**: used by one area → that area's kit. Used by both → the base kit. When an area component turns out to be needed by the other area, move it: rename `ui-dash-x` to `ui-x`, update every import and the manifest, and move its demo frame to the base kit page.
+- **Icons**: `ui-icon` belongs to the base kit; `icons.mjs` writes it there by default. Areas import it.
+- **Setup**: build the base kit first (foundations and controls), then each area kit with only what that area needs.
+
 ## The kit page: label, demo frames, category frame
 
 Components are grouped into **categories**, in this order: Foundations, then the starter groups chosen at setup (Controls, Navigation, Content, Feedback), then any later ones. Each category is one block on the kit page, laid out top to bottom.

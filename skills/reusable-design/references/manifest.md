@@ -8,7 +8,7 @@ The canvas is the truth for artboard contents; the manifest is the truth for *wh
 {
   "v": 1,
   "types": { "design": "<Design type slug>", "designSystem": "<Design System type slug>" },
-  "canvas": { "slug": "<uuid>", "url": "https://claude.ai/artifact/<id>", "title": "Tallyo" },
+  "canvas": { "slug": "<uuid>", "url": "https://claude.ai/artifact/<id>", "title": "Tallyo", "version": "<live version after the last publish or sync>" },
   "root": ".design/canvas",
   "scope": "single",
   "kitScope": "canvas",
@@ -76,7 +76,8 @@ Field notes:
 - `kits.<id>.icons`: written by `scripts/icons.mjs`, never by hand. `names` are the semantic names screens may use; `missing` lists names the current set lacks; `map` holds `--map` overrides; `custom` maps each custom icon to its stored SVG in `.design/icons/`.
 - `root`: the local folder holding `project/`, the working copy of the canvas files. Keep it in the project (`.design/canvas`), not in a scratch folder, so the next session can edit and publish from it. Add `.design/canvas/` to `.gitignore` only if the user asks.
 - `scope`: `single` (one project on the canvas) or `multi` (one page per project).
-- `kitScope`: `canvas` (one kit, key `main`) or `page` (one kit per screens page, keyed by page id, prefix `ui-<page>-`).
+- `canvas.version`: the version this local copy matches. Every publish result and every sync writes it; a different live version means the canvas changed and the local copy must be synced first (SKILL.md step 3).
+- `kitScope`: `canvas` (one kit, key `main`), `page` (one kit per screens page, keyed by page id, prefix `ui-<page>-`) or `layered` (base kit `main` plus area kits, each `{ "prefix": "ui-<area>-", "extends": "main", "page": "<kit page>" }`; every screens page names its kit in `pages[].kit`).
 - `kitPlacement`: `own-page` or `same-page` (see SKILL.md, Where things go).
 - `states`: `interactive`, `frames` or `both` (`states.md`).
 - `usedBy` lists screens and kit components that import a component; state frames and `ui-cat-*` frames don't count.

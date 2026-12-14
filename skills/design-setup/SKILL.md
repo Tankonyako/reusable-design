@@ -23,7 +23,8 @@ Leave out any question already answered. Tag every call `"metadata": {"source": 
    - "Several projects": one page per project
 2. **Kit scope**, header "Kit scope", single choice: "Should one UI kit serve the whole canvas, or should each page have its own?"
    - "Whole canvas (Recommended)": one kit; every page imports it
-   - "Per page": each page gets its own kit and tokens
+   - "Shared + per area": one base kit (buttons, fields, icons, type) that every part uses, plus a kit for each part of the product, such as the marketing site and the dashboard. Recommended when one canvas holds parts that look related but need different components
+   - "Per page": each page gets its own kit and tokens, sharing nothing
 3. **Kit placement**, header "Kit page", single choice: "Where does the UI kit sit?"
    - "Its own page (Recommended)": a "UI kit" page beside the screens
    - "Same page as screens": kit blocks above the screens

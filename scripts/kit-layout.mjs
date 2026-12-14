@@ -40,6 +40,11 @@ const move = (file, x, y) =>
     b.y = y;
 };
 
+const allKitFiles = new Set(Object.values(manifest.kits ?? {}).flatMap((k) => [
+    ...Object.entries(k.components ?? {}).flatMap(([c, v]) => [`${c.split('#')[0]}.dc.html`, ...(v?.sizes ?? [])]),
+    ...(k.categories ?? []).map((c) => c.frame).filter(Boolean),
+]));
+
 const planKit = (kitId, kit) =>
 {
     const comps = Object.entries(kit.components ?? {});
@@ -92,7 +97,7 @@ const planKit = (kitId, kit) =>
 
     const kitFiles = new Set(blocks.flatMap((b) => [...b.demos, b.cat.frame]));
     const others = Object.entries(canvas.boards).filter(
-        ([f, b]) => !kitFiles.has(f) && (b.page ?? canvas.pages?.[0]?.id) === kit.page,
+        ([f, b]) => !kitFiles.has(f) && !allKitFiles.has(f) && (b.page ?? canvas.pages?.[0]?.id) === kit.page,
     );
     let startY = 0;
     if (others.length)
@@ -106,6 +111,11 @@ const planKit = (kitId, kit) =>
         if (typeof what === 'string')
         {
             move(what, x, y);
+            if (kit.page && canvas.boards[what].page !== kit.page)
+            {
+                moves.push(`${what}: page ${canvas.boards[what].page ?? '(first)'} -> ${kit.page}`);
+                canvas.boards[what].page = kit.page;
+            }
             continue;
         }
         const id = `kit-${kitId}-${what.label.id}`;

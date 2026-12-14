@@ -17,7 +17,7 @@ A canvas has **one source of truth per concern**: the UI kit owns every componen
 
 1. **Memory.** Read `.design/manifest.json` (project root). None? Run the `design-setup` skill (`/reusable-design:design-setup`), then come back here.
 2. **Type rules.** Once per session, read the Design type's instructions and `format.md` (`describe_type`; slug in `manifest.types.design`). They still apply; this skill adds to them.
-3. **Fresh state.** `list_files` + `read_file project/canvas.json`. Kit artboards on the canvas that the manifest lacks (or the reverse) mean someone edited by hand: read them, update the manifest, keep their edits.
+3. **Sync before any script or edit.** `get_artifact` the canvas. Its version equals `manifest.canvas.version` → the local copy is current; go on. Different (someone edited on the canvas, or another session published) or no version recorded → `list_files` and `node <plugin>/scripts/render-check.mjs <project> --hashes`, then `read_file` every `project/` file whose sha256 (first 8 characters) differs or is missing locally and write it over the local copy. `project/canvas.json` always comes fresh from the canvas, never from the local copy. Kit artboards on the canvas that the manifest lacks (or the reverse) mean hand edits: update the manifest, keep their edits. Then record the version in `manifest.canvas.version`. Never run `kit-layout.mjs` or `icons.mjs`, or publish, from an unsynced copy: it puts the user's canvas edits back.
 4. **Inventory before markup.** For the screen you are about to write, list every UI element and text level it needs. Map each one:
    - in the kit → `<dc-import name="ui-…">`
    - missing → **add it to the kit first** (`references/kit-components.md`): its file or `part`, its demo frame under the category label, a row in its category frame, the manifest entry. Then import it
@@ -52,7 +52,7 @@ A canvas has **one source of truth per concern**: the UI kit owns every componen
 
 - Every publish names `base_version` from the last result. On a 409 conflict, `get_artifact`, re-read what changed, and retry; never publish over a version you have not seen.
 - Stage files to publish inside this project (`.design/canvas/project/…`), never in a shared temp folder; scratch scripts go in `.design/tmp/`.
-- After a publish, check its result lists your files. Avoid `list_files` on big canvases (the result is huge); `read_file project/canvas.json` is enough.
+- After a publish, check its result lists your files and write its version to `manifest.canvas.version`, so the next sync can skip the file comparison. `list_files` only when the version moved (the result is huge on big canvases).
 
 ## Where things go
 
@@ -60,7 +60,7 @@ A canvas has **one source of truth per concern**: the UI kit owns every componen
 - Screens are placed by `node <plugin>/scripts/kit-layout.mjs <project>`. It reads `manifest.screens` (`page`, `flow`, `frames`) and lays out each flow as a labelled row block: each screen followed by its state frames. Kit blocks are placed the same way.
 
 Taken from the manifest; never guess.
-- `kitScope: "canvas"`: one kit for every page. `"page"`: each page has its own kit, files `ui-<page>-<name>.dc.html`, and its screens import only their own kit.
+- `kitScope: "canvas"`: one kit for every page. `"page"`: each page has its own kit, files `ui-<page>-<name>.dc.html`, and its screens import only their own kit. `"layered"`: a shared base kit plus one kit per product area (landing, dashboard…); see `references/kit-components.md`, Layered kits. Each page's kit is `manifest.pages[].kit`; the lint's `kit-scope` rule blocks an import from a kit the file's page does not use.
 - `kitPlacement: "own-page"`: kit artboards live on the kit's page. `"same-page"`: a kit row at the top of the screens' page under a `title1` note "UI kit", with the screens below it.
 - `scope: "multi"`: one canvas page per project, listed in `manifest.pages`.
 
