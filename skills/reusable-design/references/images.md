@@ -23,6 +23,10 @@ When a design needs imagery that the user hasn't supplied and no open library ha
 - `prices`: USD per 1M tokens (`textIn`, `imageIn`, `imageOut`, `textOut`) and `perImage` estimates keyed by quality or size. Overrides and extends the built-in table. A model with no price still works; its cost shows as `?`.
 - `removeBg`: see "Background removal".
 
+## When the `images` tools are missing
+
+The MCP tools (`generate_images`, `remove_background`, `image_cost`, `image_models`) exist only when the plugin is installed and its server started. Without them, run the same script directly: `node <plugin>/scripts/gen-image.mjs …` (Running it). It finds keys through the environment, the project's `envFile` and `~/.config/reusable-design/keys.env`, but not the plugin config, which only the MCP server receives. The rules (tiers, `--final`, the cost line) are the same.
+
 ## Keys
 
 Only `OPENAI_API_KEY`, `GEMINI_API_KEY`, `PHOTOROOM_API_KEY` and `FAL_KEY` are read, first found wins:

@@ -100,6 +100,8 @@ Inline `margin` and `color: var(--ink-muted)` are fine. A size the scale lacks (
 
 ## Adding or changing a token
 
+Collect every token the task needs first and change them in one pass: each pass repeats the whole sequence below. A new colour token also gets a `manifest.contrastPairs` entry for every text or line colour drawn on it (and every surface it is drawn on), because the a11y check's default pairs only know the starter names.
+
 For `artifact`, the full sequence:
 1. `read_file` the system's `project/design-system.json`, `project/tokens.json` and `project/README.md`.
 2. Edit `tokens.json` locally, under `.design/system/project/`. If the README names tokens or styles, update it to match.
@@ -107,8 +109,11 @@ For `artifact`, the full sequence:
 4. `copy_file` the system's `project/tokens.json` to canvas `project/ds/<folder>/tokens.json`.
 5. Regenerate `tokens.css` and publish it with the artboards that use the new token. One call.
 
+6. Write the system's new version to `kits.<id>.tokens.artifact.version` in the manifest.
+
 For `local`: edit the canvas copy of `tokens.json`, regenerate `tokens.css`, and publish both with the artboards, in one call.
-3. Update `textStyles` in the manifest if a style was added.
+
+Either way, update `textStyles` in the manifest if a style was added.
 
 ## Installing a Design System artifact on the canvas
 

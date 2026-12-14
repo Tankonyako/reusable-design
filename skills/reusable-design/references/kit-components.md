@@ -89,6 +89,10 @@ return { ...look, label: this.props.label ?? 'Button', disabled, opacity: disabl
 - `hint-size` = the component's `box` from the manifest.
 - Sizing, margins and grid placement go on a wrapping `<div>`, not on the `dc-import`.
 
+## Defaults are neutral
+
+A `data-props` default is what every screen gets when it leaves the prop out, so optional copy props (`hint`, `helper`, `caption`, `badge`) default to empty. The demo frame and the category frame pass example copy explicitly (`<dc-import name="ui-text-field" hint="We send your tickets here.">`). Only props a component cannot render without (a button's `label`, a card's `title`) carry sample text as their default.
+
 ## Content that wraps arbitrary markup
 
 `dc-import` passes props, so a container whose inside changes per screen (a card holding a chart on one screen and a form on another) works best like this:
