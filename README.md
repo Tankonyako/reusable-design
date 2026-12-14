@@ -15,19 +15,15 @@ Each skill is also a slash command:
 
 ## Install
 
-The scripts use a few npm packages (`package.json`, pinned, with a lockfile). Installed from a git marketplace, Claude Code installs them by itself. Installed from this local folder, install them once here, and again after `package.json` changes:
-
 ```bash
-npm ci --ignore-scripts
+claude plugin marketplace add Tankonyako/reusable-design
 ```
 
 ```bash
-claude plugin marketplace add /Users/macbookpro/PhpstormProjects/cc_design_skill
+claude plugin install reusable-design@reusable-design
 ```
 
-```bash
-claude plugin install reusable-design@reusable-design-local
-```
+Add `--scope project` to both to install it for one project only (recorded in that project's `.claude/settings.json`). Claude Code installs the scripts' npm packages (`package.json`, pinned, with a lockfile) by itself.
 
 Image keys, once (kept in Claude Code's credential store, used only by the plugin's image tools):
 
@@ -39,7 +35,23 @@ Without them the image script reads `OPENAI_API_KEY`/`GEMINI_API_KEY` from the e
 
 The render check needs Google Chrome or Chromium and Node 22. It renders the local canvas copy in headless Chrome on `localhost`; it never opens claude.ai.
 
-For one session without installing: `claude --plugin-dir /Users/macbookpro/PhpstormProjects/cc_design_skill`.
+### From a clone
+
+For working on the plugin itself:
+
+```bash
+git clone https://github.com/Tankonyako/reusable-design.git
+```
+
+```bash
+cd reusable-design && npm ci --ignore-scripts
+```
+
+```bash
+claude --plugin-dir /path/to/reusable-design
+```
+
+A local folder gets no automatic package install, so run `npm ci --ignore-scripts` again after `package.json` changes.
 
 ## Layout
 
@@ -75,3 +87,7 @@ Scripts are Node ESM (Node 22.12+). Packages: `@modelcontextprotocol/server` and
 ```bash
 node scripts/lint-canvas.mjs <project>/.design/canvas/project
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).

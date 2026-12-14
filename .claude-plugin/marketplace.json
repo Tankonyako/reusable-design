@@ -1,7 +1,10 @@
 {
-  "name": "reusable-design-local",
-  "description": "Local marketplace for the canvas-design plugin",
-  "owner": { "name": "local" },
+  "name": "reusable-design",
+  "description": "Marketplace for the reusable-design plugin",
+  "owner": {
+    "name": "Tankonyako",
+    "url": "https://github.com/Tankonyako"
+  },
   "plugins": [
     {
       "name": "reusable-design",
