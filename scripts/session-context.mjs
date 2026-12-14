@@ -2,11 +2,28 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 
-let raw = '';
-for await (const chunk of process.stdin)
+const STDIN_WAIT_MS = 300;
+const readStdin = async () =>
 {
-    raw += chunk;
-}
+    if (process.stdin.isTTY)
+    {
+        return '';
+    }
+    let raw = '';
+    const done = new Promise((resolveDone) =>
+    {
+        process.stdin.on('data', (chunk) =>
+        {
+            raw += chunk;
+        });
+        process.stdin.on('end', resolveDone);
+        process.stdin.on('error', resolveDone);
+    });
+    await Promise.race([done, new Promise((r) => setTimeout(r, STDIN_WAIT_MS).unref())]);
+    process.stdin.pause();
+    return raw;
+};
+const raw = await readStdin();
 let input = {};
 try
 {

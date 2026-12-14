@@ -15,6 +15,7 @@ const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 const canvasPath = join(project, manifest.root ?? '.design/canvas', 'project', 'canvas.json');
 const canvas = JSON.parse(readFileSync(canvasPath, 'utf8'));
 canvas.notes ??= {};
+const moves = [];
 
 const GAP_X = 80;
 const GAP_ROW = 120;
@@ -22,7 +23,42 @@ const LABEL_TO_ROW = 300;
 const BLOCK_GAP = 240;
 const MIN_W = 1280;
 const MAX_ROW = 1840;
-const moves = [];
+
+const projectRoot = join(project, manifest.root ?? '.design/canvas', 'project');
+const previewOf = (file) =>
+{
+    const text = readFileSync(join(projectRoot, file), 'utf8');
+    const props = /data-props='([^']*)'/.exec(text);
+    try
+    {
+        const preview = props ? JSON.parse(props[1].replace(/&#39;/g, "'").replace(/&amp;/g, '&')).$preview : null;
+        return { w: Number(preview?.width) || 360, h: Number(preview?.height) || 240 };
+    }
+    catch
+    {
+        return { w: 360, h: 240 };
+    }
+};
+canvas.boards ??= {};
+canvas.order ??= Object.keys(canvas.boards);
+for (const kit of Object.values(manifest.kits ?? {}))
+{
+    const files = [
+        ...Object.entries(kit.components ?? {}).flatMap(([c, v]) => [`${c.split('#')[0]}.dc.html`, ...(v?.sizes ?? [])]),
+        ...(kit.categories ?? []).map((c) => c.frame).filter(Boolean),
+    ];
+    for (const file of new Set(files))
+    {
+        if (canvas.boards[file] || !existsSync(join(projectRoot, file)))
+        {
+            continue;
+        }
+        const title = /<title>([^<]*)<\/title>/i.exec(readFileSync(join(projectRoot, file), 'utf8'))?.[1];
+        canvas.boards[file] = { x: 0, y: 0, ...previewOf(file), ...(kit.page ? { page: kit.page } : {}), ...(title ? { title } : {}) };
+        canvas.order.push(file);
+        moves.push(`${file}: new frame ${canvas.boards[file].w}x${canvas.boards[file].h}`);
+    }
+}
 
 const boardOf = (file) => canvas.boards[file];
 const move = (file, x, y) =>
@@ -242,10 +278,10 @@ for (const [id, kit] of Object.entries(manifest.kits ?? {}))
 
 const missing = Object.values(manifest.kits ?? {})
     .flatMap((k) => (k.categories ?? []).map((c) => c.frame))
-    .filter((f) => !boardOf(f));
+    .filter((f) => f && !boardOf(f));
 if (missing.length)
 {
-    console.error(`category frames not in canvas.json boards: ${missing.join(', ')}`);
+    console.error(`category frames with no file to place (write them first): ${missing.join(', ')}`);
 }
 
 console.log(moves.length ? moves.join('\n') : 'kit layout already up to date');

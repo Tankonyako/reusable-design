@@ -93,12 +93,39 @@ function readTitle(file)
 function matchesOnly(file, term)
 {
     const stem = playId(file);
+    const named = file.replace(/\.dc\.html$/, '');
     const bare = term.replace(/\*$/, '').replace(/\.dc\.html$/, '');
+    if (named === bare || (term.endsWith('*') ? named.startsWith(bare) : ['.', '-'].some((c) => named.startsWith(bare + c))))
+    {
+        return true;
+    }
     return file === term || stem === bare || stem.startsWith(bare + (term.endsWith('*') || bare.endsWith('-') ? '' : '-'));
 }
 
-function boardsToCheck(manifest, canvas, only)
+function splitOf(file, canvas, canvasRoot)
 {
+    const boards = canvas.boards ?? {};
+    const member = /^(.+)-(\d+)\.dc\.html$/.exec(file);
+    const series = member && boards[`${member[1]}.dc.html`] ? member[1] : file.replace(/\.dc\.html$/, '');
+    const index = member && boards[`${member[1]}.dc.html`] ? Number(member[2]) : 1;
+    const last = !boards[`${series}-${index + 1}.dc.html`];
+    if (index === 1 && last)
+    {
+        return null;
+    }
+    let offset = 0;
+    if (index > 1)
+    {
+        const text = fs.existsSync(path.join(canvasRoot, file)) ? fs.readFileSync(path.join(canvasRoot, file), 'utf8') : '';
+        const shift = /margin-top:\s*-(\d+)px/.exec(text);
+        offset = shift ? Number(shift[1]) : (index - 1) * (FRAME_MAX_PX - 100);
+    }
+    return { index, last, offset, next: last ? null : `${series}-${index + 1}.dc.html` };
+}
+
+function boardsToCheck(manifest, canvas, only, canvasRoot = '.')
+{
+    const stateFrames = new Set(Object.values(manifest.screens ?? {}).flatMap((s) => s?.frames ?? []));
     const widths = (manifest.breakpoints ?? []).map((id) => BREAKPOINT_WIDTHS[id]).filter(Boolean);
     const order = canvas.order ?? Object.keys(canvas.boards ?? {});
     const wrappersOf = (file) => (manifest.screens?.[file]?.sizes ?? []).filter((wrapper) => canvas.boards?.[wrapper]);
@@ -110,8 +137,8 @@ function boardsToCheck(manifest, canvas, only)
         .map((file) =>
         {
             const board = canvas.boards[file];
-            const sizes = [{ width: board.w, height: board.h, own: true }];
-            if (board.expand !== 'fill' || wrappers.has(file))
+            const sizes = [{ width: board.w, height: board.h, own: true, split: splitOf(file, canvas, canvasRoot) }];
+            if (board.expand !== 'fill' || wrappers.has(file) || stateFrames.has(file) || file.includes('--'))
             {
                 return { file, board, sizes };
             }
@@ -356,12 +383,28 @@ function judge(rec, m, board, size, fill)
     {
         rec.warnings.push(`canvas.json sets ${board.w}x${board.h}; the canvas clamps frames to ${FRAME_MIN_PX}-${FRAME_MAX_PX} and shows ${frameW}x${frameH}`);
     }
-    if (size.own)
+    if (size.own && size.split && !size.split.last)
+    {
+        rec.checks.frameShowsAllContent = true;
+        rec.notes.push(`continues in ${size.split.next}`);
+    }
+    else if (size.own && size.split)
+    {
+        const shown = size.split.offset + frameH;
+        rec.checks.frameShowsAllContent = m.contentHeight <= shown + 1;
+        if (!rec.checks.frameShowsAllContent)
+        {
+            rec.notes.push(`content is ${m.contentHeight}px tall; this last part shows up to ${shown}px: raise h to ${m.contentHeight - size.split.offset}`);
+            rec.fitHeight = m.contentHeight - size.split.offset;
+        }
+    }
+    else if (size.own)
     {
         rec.checks.frameShowsAllContent = m.contentHeight <= frameH + 1;
         if (!rec.checks.frameShowsAllContent)
         {
             rec.notes.push(`content is ${m.contentHeight}px tall, frame h is ${frameH}: raise h to ${m.contentHeight}`);
+            rec.fitHeight = m.contentHeight;
         }
         else if (frameH - m.contentBottom > TALL_FRAME_SLACK_PX)
         {
@@ -659,7 +702,7 @@ async function checkProject(page, project, options)
         const warned = count ? ` (${count} warning${count > 1 ? 's' : ''})` : '';
         console.log(`${rec.status.toUpperCase().padEnd(4)} ${rec.id} ${rec.title}${rec.error ? ' :: ' + rec.error : ''}${failed}${warned}`);
     };
-    const boards = boardsToCheck(manifest, index, options.only);
+    const boards = boardsToCheck(manifest, index, options.only, canvasRoot);
     if (options.only && !boards.length)
     {
         meta.error = `--only ${options.only.join(',')} matched no board in canvas.json`;
@@ -667,6 +710,7 @@ async function checkProject(page, project, options)
         writeReport(meta, outDir);
         return false;
     }
+    const fixes = [];
     const server = await startServer(canvasRoot, blobMap(projectDir, manifest));
     try
     {
@@ -700,6 +744,10 @@ async function checkProject(page, project, options)
                     }
                 }
                 record(rec);
+                if (options.fixHeights && rec.fitHeight)
+                {
+                    fixes.push([file, Math.min(FRAME_MAX_PX, Math.ceil(rec.fitHeight))]);
+                }
             }
         }
         if (options.against && options.takeShots)
@@ -719,7 +767,36 @@ async function checkProject(page, project, options)
     }
     const failed = writeReport(meta, outDir);
     console.log(`${meta.summary.passed}/${meta.summary.steps} passed, ${meta.summary.warnings} warnings -> ${outDir}`);
+    if (fixes.length)
+    {
+        applyHeights(canvasRoot, index, fixes);
+    }
     return !meta.error && failed === 0;
+}
+
+function applyHeights(canvasRoot, index, fixes)
+{
+    for (const [file, h] of fixes)
+    {
+        const was = index.boards[file].h;
+        index.boards[file].h = h;
+        const full = path.join(canvasRoot, file);
+        const text = fs.readFileSync(full, 'utf8');
+        const props = /data-props='([^']*)'/.exec(text);
+        if (props)
+        {
+            const decl = JSON.parse(props[1].replace(/&#39;/g, "'").replace(/&amp;/g, '&'));
+            if (decl.$preview?.height)
+            {
+                decl.$preview.height = h;
+                const json = JSON.stringify(decl).replace(/&/g, '&amp;').replace(/'/g, '&#39;');
+                fs.writeFileSync(full, text.replace(props[0], `data-props='${json}'`));
+            }
+        }
+        console.log(`fixed height: ${file} h ${was} -> ${h}`);
+    }
+    fs.writeFileSync(path.join(canvasRoot, 'canvas.json'), JSON.stringify(index, null, 2) + '\n');
+    console.log('canvas.json and $preview heights updated: rerun kit-layout.mjs, then publish them');
 }
 
 function printHashes(project)
@@ -773,6 +850,7 @@ async function main()
         theme: arg('theme', 'render'),
         date: arg('date', today()),
         takeShots: !flag('no-shots'),
+        fixHeights: flag('fix-heights'),
         against: arg('compare', null),
     };
     const browser = await launchChrome({ headless: true });
