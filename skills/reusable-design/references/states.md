@@ -46,6 +46,16 @@ A screen keeps its data and view in its own logic. A `view` prop (enum, e.g. `po
 
 - `interactive`, `both`: the screen's `boards` entry has `"is_interactive": true`. Handlers change the screen's `this.state` (a tab click filters the table, "Clear filters" goes from empty back to populated). Navigation between screens is `<a href="other.dc.html">`, styled as the kit's link or button look (`<a>` wrapping a `dc-import` of `ui-button` with `as-link="{{ yes }}"` that renders a span, so the click reaches the `<a>`).
 
+## Modals: their own frames under the page, and live in Play
+
+Every modal, drawer and sheet a screen opens gets both, whatever `states` is:
+
+- **Live in the page.** The screen keeps `modal` in its state (`null` or a modal id). The button that opens it sets it (`onClick="{{ openExport }}"`); the close button, the scrim and Escape set it back to `null`. A `modal` prop forces one open: `this.props.modal ?? this.state.modal`. The modal renders inside `<sc-if>` as the kit's `ui-dialog` (its scrim, panel, title, close button and footer) with the modal's own content passed as children. The scrim is `position: fixed` over the whole frame.
+- **Its own frame, under the page.** One artboard per modal, named `<screen>--modal-<id>.dc.html`, containing only `<dc-import name="<screen>" modal="<id>" hint-size="100%,900px"></dc-import>` in a fluid root, never a copy of the screen or the modal. The frame is the viewport size (1440×900 for desktop, 390×844 for phone), so it shows the top of the page dimmed with the modal on top. Its `boards` entry has a `title` ("Package: Export proxies").
+- List them in `manifest.screens.<screen>.modals`. `kit-layout.mjs` puts them in a row directly under the screen's row (state and breakpoint frames stay to its right), so each page's modals are found below it.
+- A modal with its own steps or states (a form with an error, a confirm step) takes a second prop, `modal-step`, and gets a frame per important step, in the same row.
+- Menus, dropdowns, popovers and toasts are not modals: they stay in the screen as states (a state frame when states are frames).
+
 ## Links between screens (every screen set, whatever `states` is)
 
 Screens are joined so Play works as a clickable prototype: open Home, click "See pricing", land on Pricing.

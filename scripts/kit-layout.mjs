@@ -218,6 +218,7 @@ const markLive = (file) =>
         moves.push(`${file}: is_interactive (has links or handlers)`);
     }
 };
+const listOf = (v) => (Array.isArray(v) ? v : Object.keys(v ?? {}));
 const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'flow';
 const planScreens = () =>
 {
@@ -258,6 +259,25 @@ const planScreens = () =>
                 }
                 widest = Math.max(widest, x - GAP_X);
                 rowY += rowH + GAP_ROW;
+                const modals = listOf(sc.modals).filter((f) => boardOf(f));
+                if (modals.length)
+                {
+                    let mx = 0;
+                    let modalH = 0;
+                    for (const f of modals)
+                    {
+                        const b = boardOf(f);
+                        move(f, mx, rowY);
+                        if (page && !b.page)
+                        {
+                            b.page = page;
+                        }
+                        mx += b.w + GAP_X;
+                        modalH = Math.max(modalH, b.h);
+                    }
+                    widest = Math.max(widest, mx - GAP_X);
+                    rowY += modalH + GAP_ROW;
+                }
             }
             const id = `flow-${slug(page ?? 'p')}-${slug(flow)}`;
             const note = canvas.notes[id] ?? (canvas.notes[id] = { text: flow, kind: 'title1' });

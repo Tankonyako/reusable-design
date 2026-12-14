@@ -503,7 +503,7 @@ function loadProject(dir)
     return { ok: true, projectDir: found.projectDir, manifest, canvasRoot, index };
 }
 
-function judge(rec, m, board, size, fill, stretched)
+function judge(rec, m, board, size, fill, stretched, file = '')
 {
     const frameW = clampFrame(board.w);
     const frameH = clampFrame(board.h);
@@ -526,6 +526,10 @@ function judge(rec, m, board, size, fill, stretched)
         {
             rec.warnings.push(`stretched text makes the content ${m.contentHeight}px tall; the frame shows ${shownHeight}px`);
         }
+    }
+    else if (size.own && /--modal-/.test(file))
+    {
+        rec.notes.push('modal frame: shows the viewport, the page below the fold is not judged');
     }
     else if (size.own && size.split && !size.split.last)
     {
@@ -636,7 +640,7 @@ async function boardStep(ctx, id, file, board, size, title)
         await sleep(IMAGE_RETRY_MS);
         m = await waitForBoard(page, title, checkTargets, BOARD_LOAD_MS) ?? m;
     }
-    judge(rec, m, board, size, fill, Boolean(stretch));
+    judge(rec, m, board, size, fill, Boolean(stretch), file);
     const problems = [...new Set(page.problems)];
     rec.checks.noScriptErrors = problems.length === 0;
     if (problems.length)
