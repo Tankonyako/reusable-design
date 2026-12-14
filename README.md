@@ -1,0 +1,69 @@
+# reusable-design
+
+A Claude Code plugin for kit-first design on Claude Design canvases (claude.ai artifacts): screens are assembled from a reusable `dc-import` UI kit, values come from tokens, headings from text styles, and every check runs on the real render.
+
+Each skill is also a slash command:
+
+| Command | Does |
+|---|---|
+| `/reusable-design:design-setup [canvas or title] [projects]` | Interview (projects, kit scope and page, component storage, tokens, look, starter components, states, icon set, platform, breakpoints, images, permissions), then builds the canvas, a Design System artifact, the UI kit laid out by category and `.design/manifest.json` |
+| `/reusable-design:design-check [screens]` | Lint, accessibility, kit reuse, then every screen rendered in Chrome at each breakpoint with measured faults; fixes what it can and saves evidence to `.design/checks/<DD-MM-YY>/<theme>/` |
+| `reusable-design` (loads by itself) | The discipline: kit components by `<dc-import>`, `var(--token)` values, `t-*` text styles, uploaded assets, anti-slop |
+
+`design-setup` also runs by itself when design work starts in a project without a manifest; `design-check` after the first build of a screen set.
+
+## Install
+
+```bash
+claude plugin marketplace add /Users/macbookpro/PhpstormProjects/cc_design_skill
+```
+
+```bash
+claude plugin install reusable-design@reusable-design-local
+```
+
+Image keys, once (kept in Claude Code's credential store, used only by the plugin's image tools):
+
+```
+/plugin configure reusable-design
+```
+
+Without them the image script reads `OPENAI_API_KEY`/`GEMINI_API_KEY` from the environment, a project `.env` (`envFile`), or `~/.config/reusable-design/keys.env`.
+
+The render check needs Google Chrome or Chromium and Node 22. It renders the local canvas copy in headless Chrome on `localhost`; it never opens claude.ai.
+
+For one session without installing: `claude --plugin-dir /Users/macbookpro/PhpstormProjects/cc_design_skill`.
+
+## Layout
+
+```
+.claude-plugin/   plugin.json (userConfig image keys, images MCP server), marketplace.json
+hooks/            hooks.json, run-node.sh (finds node, fails open)
+skills/
+├── reusable-design/  SKILL.md + references/ (tokens, kit, states, breakpoints, assets, images, manifest, anti-slop)
+├── design-setup/     SKILL.md
+└── design-check/     SKILL.md + visual-check.md (screenshot fallback) + templates/NOTES.md
+scripts/
+├── render-check.mjs     every artboard and breakpoint rendered locally: measurements, screenshots, pixel compare
+├── local-canvas.mjs     local server for the canvas copy, /_blob/ images from manifest.assets
+├── local-runtime.js     support.js for local renders: the .dc.html format (holes, sc-if, sc-for, dc-import, state)
+├── chrome.mjs           dependency-free CDP client for headless Chrome (Node 22 WebSocket)
+├── png-stitch.mjs       joins screenshot segments of tall frames into one PNG (zlib only)
+├── lint-canvas.mjs      linter, CLI and PreToolUse hook (colours, kit redraws, headings, imports, slop)
+├── a11y-check.mjs       token contrast in every theme, names, labels, alt, heading order, targets
+├── tokens-css.mjs       tokens.json to tokens.css, with responsive text sizes
+├── kit-layout.mjs       kit page and screen rows on the canvas
+├── icons.mjs            ui-icon from Phosphor, Lucide, Tabler, Heroicons or Material
+├── gen-image.mjs        OpenAI and Nano Banana images in draft/standard/high/max, cost log, background removal
+├── mcp-images.mjs       images MCP server (generate_images, remove_background, image_cost, image_models)
+├── bg-setup.mjs         local rembg + BiRefNet environment
+└── session-context.mjs  SessionStart summary of the manifest
+```
+
+Scripts are Node ESM with no dependencies. Code style: Allman braces, 4 spaces, single quotes, semicolons, about 120 columns, no explanatory comments.
+
+## Lint by hand
+
+```bash
+node scripts/lint-canvas.mjs <project>/.design/canvas/project
+```

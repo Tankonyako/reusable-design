@@ -1,0 +1,53 @@
+{
+  "name": "reusable-design",
+  "description": "Kit-first design on Claude Design canvases: a setup command, a reusable dc-import UI kit, token variables, external assets and per-project design memory.",
+  "version": "0.2.0",
+  "keywords": [
+    "design",
+    "artifacts",
+    "canvas",
+    "ui-kit",
+    "design-system",
+    "tokens"
+  ],
+  "userConfig": {
+    "openai_api_key": {
+      "type": "string",
+      "title": "OpenAI API key",
+      "description": "For image generation with gpt-image and OpenAI background removal. Leave empty to use OPENAI_API_KEY from the environment or a key file.",
+      "sensitive": true
+    },
+    "gemini_api_key": {
+      "type": "string",
+      "title": "Gemini API key (Nano Banana)",
+      "description": "For Nano Banana image generation. Needs billing enabled on the key.",
+      "sensitive": true
+    },
+    "photoroom_api_key": {
+      "type": "string",
+      "title": "Photoroom API key",
+      "description": "Optional, for Photoroom background removal.",
+      "sensitive": true
+    },
+    "fal_key": {
+      "type": "string",
+      "title": "fal.ai key",
+      "description": "Optional, for fal.ai BiRefNet background removal.",
+      "sensitive": true
+    }
+  },
+  "mcpServers": {
+    "images": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/hooks/run-node.sh",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/scripts/mcp-images.mjs"
+      ],
+      "env": {
+        "OPENAI_API_KEY": "${user_config.openai_api_key}",
+        "GEMINI_API_KEY": "${user_config.gemini_api_key}",
+        "PHOTOROOM_API_KEY": "${user_config.photoroom_api_key}",
+        "FAL_KEY": "${user_config.fal_key}"
+      }
+    }
+  }
+}

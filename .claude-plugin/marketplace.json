@@ -1,0 +1,13 @@
+{
+  "name": "reusable-design-local",
+  "description": "Local marketplace for the canvas-design plugin",
+  "owner": { "name": "local" },
+  "plugins": [
+    {
+      "name": "reusable-design",
+      "description": "Kit-first design on Claude Design canvases: setup command, dc-import UI kit, token variables, assets, design memory.",
+      "version": "0.2.0",
+      "source": "./"
+    }
+  ]
+}

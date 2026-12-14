@@ -1,0 +1,196 @@
+#!/usr/bin/env node
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+const [, , projectArg, ...flags] = process.argv;
+const dry = flags.includes('--dry');
+const project = resolve(projectArg ?? '.');
+const manifestPath = join(project, '.design', 'manifest.json');
+if (!existsSync(manifestPath))
+{
+    console.error(`no manifest at ${manifestPath}`);
+    process.exit(1);
+}
+const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+const canvasPath = join(project, manifest.root ?? '.design/canvas', 'project', 'canvas.json');
+const canvas = JSON.parse(readFileSync(canvasPath, 'utf8'));
+canvas.notes ??= {};
+
+const GAP_X = 80;
+const GAP_ROW = 120;
+const LABEL_TO_ROW = 300;
+const BLOCK_GAP = 240;
+const MIN_W = 1280;
+const MAX_ROW = 1840;
+const moves = [];
+
+const boardOf = (file) => canvas.boards[file];
+const move = (file, x, y) =>
+{
+    const b = boardOf(file);
+    if (!b)
+    {
+        return;
+    }
+    if (b.x !== x || b.y !== y)
+    {
+        moves.push(`${file}: (${b.x},${b.y}) -> (${x},${y})`);
+    }
+    b.x = x;
+    b.y = y;
+};
+
+const planKit = (kitId, kit) =>
+{
+    const comps = Object.entries(kit.components ?? {});
+    const perCategory = kit.storage === 'per-category';
+    const frames = (kit.categories ?? []).map((c) => boardOf(c.frame)).filter(Boolean);
+    const width = Math.max(MIN_W, ...frames.map((b) => b.w));
+    const rowMax = Math.max(width, MAX_ROW);
+    const blocks = (kit.categories ?? []).map((cat) =>
+    {
+        const demos = perCategory
+            ? []
+            : [...new Set(comps
+                .filter(([, c]) => c.category === cat.id)
+                .flatMap(([k, c]) => [`${k.split('#')[0]}.dc.html`, ...(c.sizes ?? [])]))]
+                .filter((f) => f !== cat.frame && boardOf(f));
+        return { cat, demos };
+    });
+    const layout = (startY) =>
+    {
+        const placed = [];
+        let y = startY;
+        for (const { cat, demos } of blocks)
+        {
+            const labelY = y;
+            let rowY = y + LABEL_TO_ROW;
+            let x = 0;
+            let rowH = 0;
+            for (const f of demos)
+            {
+                const b = boardOf(f);
+                if (x > 0 && x + b.w > rowMax)
+                {
+                    rowY += rowH + GAP_ROW;
+                    x = 0;
+                    rowH = 0;
+                }
+                placed.push([f, x, rowY]);
+                x += b.w + GAP_X;
+                rowH = Math.max(rowH, b.h);
+            }
+            const frameY = demos.length ? rowY + rowH + GAP_ROW : y + LABEL_TO_ROW;
+            const frame = boardOf(cat.frame);
+            if (frame)
+            {
+                placed.push([cat.frame, 0, frameY]);
+            }
+            placed.push([{ label: cat }, 0, labelY]);
+            y = frameY + (frame?.h ?? 0) + BLOCK_GAP;
+        }
+        return { placed, height: y - startY };
+    };
+
+    const kitFiles = new Set(blocks.flatMap((b) => [...b.demos, b.cat.frame]));
+    const others = Object.entries(canvas.boards).filter(
+        ([f, b]) => !kitFiles.has(f) && (b.page ?? canvas.pages?.[0]?.id) === kit.page,
+    );
+    let startY = 0;
+    if (others.length)
+    {
+        const { height } = layout(0);
+        startY = Math.min(...others.map(([, b]) => b.y)) - 400 - height;
+    }
+    const { placed } = layout(startY);
+    for (const [what, x, y] of placed)
+    {
+        if (typeof what === 'string')
+        {
+            move(what, x, y);
+            continue;
+        }
+        const id = `kit-${kitId}-${what.label.id}`;
+        const existing =
+            canvas.notes[id] ??
+      Object.values(canvas.notes).find((n) => n.kind === 'title1' && n.text === what.label.name && (n.page ?? kit.page) === kit.page);
+        const note = existing ?? (canvas.notes[id] = { text: what.label.name, kind: 'title1' });
+        if (note.x !== x || note.y !== y)
+        {
+            moves.push(`label "${what.label.name}": (${note.x},${note.y}) -> (${x},${y})`);
+        }
+        Object.assign(note, { x, y, maxW: width, page: kit.page });
+    }
+};
+
+const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'flow';
+const planScreens = () =>
+{
+    const screens = Object.entries(manifest.screens ?? {}).filter(([f]) => boardOf(f));
+    const pages = [...new Set(screens.map(([, sc]) => sc.page ?? boardOf(screens[0][0]).page))];
+    for (const page of pages)
+    {
+        const flows = new Map();
+        for (const [file, sc] of screens.filter(([, x]) => (x.page ?? boardOf(screens[0][0]).page) === page))
+        {
+            const flow = sc.flow ?? 'Screens';
+            if (!flows.has(flow))
+            {
+                flows.set(flow, []);
+            }
+            flows.get(flow).push([file, sc]);
+        }
+        let y = 0;
+        for (const [flow, items] of flows)
+        {
+            let rowY = y + LABEL_TO_ROW;
+            let widest = 0;
+            for (const [file, sc] of items)
+            {
+                let x = 0;
+                let rowH = 0;
+                for (const f of [file, ...(sc.sizes ?? []), ...(sc.frames ?? [])].filter((f) => boardOf(f)))
+                {
+                    const b = boardOf(f);
+                    move(f, x, rowY);
+                    if (page && !b.page)
+                    {
+                        b.page = page;
+                    }
+                    x += b.w + GAP_X;
+                    rowH = Math.max(rowH, b.h);
+                }
+                widest = Math.max(widest, x - GAP_X);
+                rowY += rowH + GAP_ROW;
+            }
+            const id = `flow-${slug(page ?? 'p')}-${slug(flow)}`;
+            const note = canvas.notes[id] ?? (canvas.notes[id] = { text: flow, kind: 'title1' });
+            if (note.x !== 0 || note.y !== y)
+            {
+                moves.push(`label "${flow}": (${note.x},${note.y}) -> (0,${y})`);
+            }
+            Object.assign(note, { x: 0, y, maxW: Math.max(MIN_W, widest), ...(page ? { page } : {}) });
+            y = rowY - GAP_ROW + BLOCK_GAP;
+        }
+    }
+};
+
+planScreens();
+for (const [id, kit] of Object.entries(manifest.kits ?? {}))
+{
+    planKit(id, kit);
+}
+
+const missing = Object.values(manifest.kits ?? {})
+    .flatMap((k) => (k.categories ?? []).map((c) => c.frame))
+    .filter((f) => !boardOf(f));
+if (missing.length)
+{
+    console.error(`category frames not in canvas.json boards: ${missing.join(', ')}`);
+}
+
+console.log(moves.length ? moves.join('\n') : 'kit layout already up to date');
+if (!dry && moves.length)
+{
+    writeFileSync(canvasPath, JSON.stringify(canvas, null, 2) + '\n');
+}

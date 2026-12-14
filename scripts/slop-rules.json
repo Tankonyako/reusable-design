@@ -1,0 +1,65 @@
+[
+  {
+    "id": "badge",
+    "where": "markup",
+    "level": "warn",
+    "pattern": "<(span|div|small|p)\\b[^>]*style=\"[^\"]*border-radius\\s*:\\s*(999|9999|100|50)[^\"]*\"[^>]*>\\s*(new|beta|ai|pro|popular|hot|soon|coming soon|v\\d[\\d.]*|limited|featured)\\s*<",
+    "message": "decorative badge/pill (New, Beta, AI, Pro…): drop it unless the brief asks for a status label"
+  },
+  {
+    "id": "eyebrow",
+    "where": "markup",
+    "level": "warn",
+    "pattern": "<(p|span|div|small|h[1-6])\\b[^>]*style=\"[^\"]*(text-transform\\s*:\\s*uppercase[^\"]*letter-spacing|letter-spacing[^\"]*text-transform\\s*:\\s*uppercase)",
+    "message": "tracked-caps eyebrow above a heading: cut it or use a plain sentence-case label"
+  },
+  {
+    "id": "gradient-text",
+    "where": "style",
+    "level": "warn",
+    "pattern": "background-clip\\s*:\\s*text",
+    "message": "gradient text: use a solid token colour"
+  },
+  {
+    "id": "gradient-wash",
+    "where": "style",
+    "level": "warn",
+    "pattern": "(linear|radial|conic)-gradient\\(",
+    "message": "gradient wash: use flat token colours unless the brand has a gradient token"
+  },
+  {
+    "id": "left-border-card",
+    "where": "style",
+    "level": "warn",
+    "pattern": "border-left\\s*:\\s*[2-9]px\\s+solid",
+    "message": "accent bar on the left edge of a card: remove it"
+  },
+  {
+    "id": "glow",
+    "where": "style",
+    "level": "warn",
+    "pattern": "box-shadow\\s*:[^;]*\\b0\\s+0\\s+[1-9]\\d+px",
+    "message": "glow shadow: use the elevation tokens or none"
+  },
+  {
+    "id": "numbered-eyebrow",
+    "where": "markup",
+    "level": "warn",
+    "pattern": ">\\s*0[1-9]\\s*[.\\/—-]?\\s*<",
+    "message": "01/02/03 section numbering: remove it"
+  },
+  {
+    "id": "slogan-words",
+    "where": "markup",
+    "level": "warn",
+    "pattern": ">[^<]*\\b(unlock|supercharge|seamless(ly)?|elevate|revolutioni[sz]e|game[- ]changer|cutting[- ]edge|next[- ]level|effortless(ly)?|empower)\\b[^<]*<",
+    "message": "marketing filler word: say what the product does instead"
+  },
+  {
+    "id": "lorem",
+    "where": "markup",
+    "level": "error",
+    "pattern": "lorem ipsum",
+    "message": "lorem ipsum: write real copy or a [YOUR TEXT] placeholder"
+  }
+]
