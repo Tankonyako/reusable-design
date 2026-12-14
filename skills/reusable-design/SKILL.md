@@ -24,8 +24,15 @@ A canvas has **one source of truth per concern**: the UI kit owns every componen
    - a value with no token → add the token first (`references/tokens.md`)
    - a heading level with no text style → add the style first
 5. **Write the screen** from that map. Layout (flex or grid wrappers, sections) is screen markup; everything inside comes from the kit. Then add its states as `manifest.states` says (`references/states.md`): interactivity, state frames, or both.
-6. **Lint, publish, remember.** Run `node <plugin>/scripts/lint-canvas.mjs <root>/project` (the publish hook also runs it and blocks on errors). Then update the manifest: components, tokens, assets, `usedBy`, decisions.
-7. **Check it.** After the first build of a screen set, run the `design-check` skill: it renders every screen in Chrome at every `manifest.breakpoints` width, measures faults and saves screenshots. Again on request, at "final checks" or polish (`/reusable-design:design-check`).
+6. **Lint, publish, remember, once per task.** Write every file of the task locally first. Then run `kit-layout.mjs` once, `node <plugin>/scripts/lint-canvas.mjs <root>/project` once (the publish hook runs it too and blocks on errors), and publish every changed file in one `publish_files` call. Never publish file by file. Then update the manifest: components, tokens, assets, `usedBy`, decisions, `canvas.version`.
+7. **Check by the size of the task.**
+   - **Small change** (copy, a token, a variant, moving frames, fixing a lint error): the publish lint is the whole check. No render check.
+   - **A finished complex task** (a new screen or screen set, a new kit category, breakpoint frames, a restyle): one `node <plugin>/scripts/render-check.mjs <project> --only <changed files>` at the end, never after each file.
+   - **The full `design-check` skill** (every screen at every breakpoint, a11y, evidence): after the first build of a screen set, and when the user asks for checks, review or final polish (`/reusable-design:design-check`).
+
+## Big builds in parallel
+
+When one task adds 3 or more independent kit categories or screens and the Agent tool is available, give each to a subagent. Its brief: the manifest, the kit files it may import, `references/kit-components.md` (and `states.md`, `breakpoints.md` when they apply), the look, and the rule to write files locally only: no publish, no `kit-layout.mjs`, no manifest edits. It returns its file list, the manifest entries to add, and the icons it needs. The main session then adds the icons in one `icons.mjs --add` call, merges the manifest, runs layout, lint and one publish, and one render check for the whole batch. Pieces that import each other go to the same subagent.
 
 ## Quick reference
 
