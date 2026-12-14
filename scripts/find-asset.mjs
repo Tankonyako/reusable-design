@@ -757,3 +757,5 @@ for (const r of results)
 }
 const png = await sheet(results, `${mode}: ${query}`);
 console.log(`${png ? `\ncontact sheet: ${png} (look at it before picking)` : ''}\npick one: node <plugin>/scripts/find-asset.mjs ${project} pick <n> --as <name>`);
+
+process.exit(0);

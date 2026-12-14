@@ -190,7 +190,20 @@ if (opts.search)
     {
         const term = raw.toLowerCase();
         const needle = needleOf(term);
-        const found = [...new Set(all.filter((n) => n.includes(needle)))].sort((a, b) => a.length - b.length);
+        const rank = (n) =>
+        {
+            if (n === needle)
+            {
+                return 0;
+            }
+            if (n.startsWith(needle))
+            {
+                return 1;
+            }
+            return n.split('-').some((w) => w.startsWith(needle)) ? 2 : 3;
+        };
+        const found = [...new Set(all.filter((n) => n.includes(needle)))]
+            .sort((a, b) => rank(a) - rank(b) || a.length - b.length || a.localeCompare(b));
         console.log(`${term}: ${found.slice(0, 24).join(', ') || 'none in ' + setId}`);
     }
     process.exit(0);

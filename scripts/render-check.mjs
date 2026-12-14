@@ -37,7 +37,7 @@ Renders the local canvas copy (.design/canvas/project) in headless Chrome on 127
 at the page's breakpoints, and writes screenshots, meta.json and report.md to .design/checks/<date>/<theme>/.
 
   --only a,b        only these boards: stems, file names (Main.mobile) or prefixes (bs-hero); fails when none match
-  --fix-heights     write measured heights into canvas.json and the file's $preview for frames that were cut off
+  --fix-heights     write measured heights into canvas.json: raise frames that cut content off, lower frames with empty ground
   --compare dir     pixel-compare each screenshot with the same-named one in dir
   --hashes          print sha256 prefixes of the local project files (for sync) and exit
   --no-shots        measure only, no screenshots
@@ -321,6 +321,18 @@ const MEASURE = String.raw`((expectedTitle, checkTargets) =>
         lowContrast: [],
         smallTargets: [],
     };
+    const floating = (el) =>
+    {
+        for (let e = el; e && e !== doc.body; e = e.parentElement)
+        {
+            if (['fixed', 'sticky'].includes(style(e).position))
+            {
+                return true;
+            }
+        }
+        return false;
+    };
+    let lowestLeaf = null;
     for (const el of all)
     {
         if (!visible(el))
@@ -330,9 +342,11 @@ const MEASURE = String.raw`((expectedTitle, checkTargets) =>
         const r = el.getBoundingClientRect();
         const s = style(el);
         const ownText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
-        if (ownText || !el.firstElementChild || LEAF_TAGS.includes(el.tagName.toUpperCase()))
+        const isLeaf = ownText || !el.firstElementChild || LEAF_TAGS.includes(el.tagName.toUpperCase());
+        if (isLeaf && !floating(el) && Math.round(r.bottom + win.scrollY) >= out.contentBottom)
         {
-            out.contentBottom = Math.max(out.contentBottom, Math.round(r.bottom + win.scrollY));
+            out.contentBottom = Math.round(r.bottom + win.scrollY);
+            lowestLeaf = el;
         }
         if (r.right > width + 1 && !scrollsX(el) && out.wide.length < 6)
         {
@@ -365,6 +379,11 @@ const MEASURE = String.raw`((expectedTitle, checkTargets) =>
         {
             out.smallTargets.push(describe(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
         }
+    }
+    for (let a = lowestLeaf?.parentElement; a && a !== doc.documentElement; a = a.parentElement)
+    {
+        const s = style(a);
+        out.contentBottom += Math.round((parseFloat(s.paddingBottom) || 0) + (parseFloat(s.borderBottomWidth) || 0));
     }
     return out;
 })`;
@@ -487,6 +506,10 @@ function newStep(id, title)
 
 function loadProject(dir)
 {
+    if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory())
+    {
+        return { ok: false, error: `${dir} is not a project folder (several --only names go in one value, with commas)` };
+    }
     const found = findManifest(dir);
     if (!found)
     {
@@ -553,9 +576,10 @@ function judge(rec, m, board, size, fill, stretched, file = '')
             rec.notes.push(`content is ${m.contentHeight}px tall, frame h is ${frameH}: raise h to ${m.contentHeight}`);
             rec.fitHeight = m.contentHeight;
         }
-        else if (frameH - m.contentBottom > TALL_FRAME_SLACK_PX)
+        else if (m.contentBottom > 0 && frameH - m.contentBottom > TALL_FRAME_SLACK_PX)
         {
-            rec.warnings.push(`frame h ${frameH} leaves ${frameH - m.contentBottom}px of empty ground below the content (${m.contentBottom})`);
+            rec.warnings.push(`frame h ${frameH} leaves ${frameH - m.contentBottom}px of empty ground below the content (${m.contentBottom}): lower h to ${m.contentBottom}`);
+            rec.fitHeight = Math.max(FRAME_MIN_PX, m.contentBottom);
         }
     }
     const lists = {
@@ -956,23 +980,10 @@ function applyHeights(canvasRoot, index, fixes)
     {
         const was = index.boards[file].h;
         index.boards[file].h = h;
-        const full = path.join(canvasRoot, file);
-        const text = fs.readFileSync(full, 'utf8');
-        const props = /data-props='([^']*)'/.exec(text);
-        if (props)
-        {
-            const decl = JSON.parse(props[1].replace(/&#39;/g, "'").replace(/&amp;/g, '&'));
-            if (decl.$preview?.height)
-            {
-                decl.$preview.height = h;
-                const json = JSON.stringify(decl).replace(/&/g, '&amp;').replace(/'/g, '&#39;');
-                fs.writeFileSync(full, text.replace(props[0], `data-props='${json}'`));
-            }
-        }
         console.log(`fixed height: ${file} h ${was} -> ${h}`);
     }
     fs.writeFileSync(path.join(canvasRoot, 'canvas.json'), JSON.stringify(index, null, 2) + '\n');
-    console.log('canvas.json and $preview heights updated: rerun kit-layout.mjs, then publish them');
+    console.log('canvas.json heights updated (cut-off frames raised, frames with empty ground lowered): rerun kit-layout.mjs, then publish canvas.json');
 }
 
 function printHashes(project)

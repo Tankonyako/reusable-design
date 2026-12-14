@@ -9,7 +9,7 @@
     {
       "name": "reusable-design",
       "description": "Kit-first design on Claude Design canvases: setup command, dc-import UI kit, token variables, assets, design memory.",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "source": "./"
     }
   ]

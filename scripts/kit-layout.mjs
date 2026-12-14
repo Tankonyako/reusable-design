@@ -93,6 +93,7 @@ for (const kit of Object.values(manifest.kits ?? {}))
 }
 
 const boardOf = (file) => canvas.boards[file];
+const builtBoard = (file) => (file && existsSync(join(projectRoot, file)) ? canvas.boards[file] : undefined);
 const move = (file, x, y) =>
 {
     const b = boardOf(file);
@@ -117,7 +118,7 @@ const planKit = (kitId, kit) =>
 {
     const comps = Object.entries(kit.components ?? {});
     const perCategory = kit.storage === 'per-category';
-    const frames = (kit.categories ?? []).map((c) => boardOf(c.frame)).filter(Boolean);
+    const frames = (kit.categories ?? []).map((c) => builtBoard(c.frame)).filter(Boolean);
     const width = Math.max(MIN_W, ...frames.map((b) => b.w));
     const rowMax = Math.max(width, MAX_ROW);
     const blocks = (kit.categories ?? []).map((cat) =>
@@ -152,7 +153,11 @@ const planKit = (kitId, kit) =>
                 rowH = Math.max(rowH, b.h);
             }
             const frameY = demos.length ? rowY + rowH + GAP_ROW : y + LABEL_TO_ROW;
-            const frame = boardOf(cat.frame);
+            const frame = builtBoard(cat.frame);
+            if (!frame && !demos.length)
+            {
+                continue;
+            }
             if (frame)
             {
                 placed.push([cat.frame, 0, frameY]);

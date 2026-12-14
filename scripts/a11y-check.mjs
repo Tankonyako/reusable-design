@@ -127,7 +127,9 @@ for (const file of [...new Set(tokenFiles)])
                     `cannot read the colour ${bad}: give it as a CSS colour value, so the pair is checked`);
                 continue;
             }
-            const r = ratio(over(fg0, over(bg, [255, 255, 255, 1])), over(bg, [255, 255, 255, 1]));
+            const pageBg = bgName === 'bg' ? null : parseColor(value('bg', th));
+            const ground = over(bg, pageBg ? over(pageBg, [255, 255, 255, 1]) : [255, 255, 255, 1]);
+            const r = ratio(over(fg0, ground), ground);
             const row = { theme: th, fg: fgName, bg: bgName, ratio: Math.round(r * 100) / 100, min, ok: r >= min };
             contrast.push(row);
             if (!row.ok)

@@ -22,7 +22,7 @@ Run the sync from the `reusable-design` skill (step 3): `get_artifact`, and when
 ## 3. Render check
 
 ```
-node <plugin>/scripts/render-check.mjs <project> [--only Main,menu] [--fix-heights] [--theme render] [--date _scratch] [--no-shots] [--compare <evidence folder>]
+node <plugin>/scripts/render-check.mjs <project> [--only Main,menu] [--fix-heights] [--stretch 1.35] [--theme render] [--date _scratch] [--no-shots] [--compare <evidence folder>]
 ```
 
 It renders the local copy the way the canvas does: a local server serves `<root>/project/`, `support.js` is a local runtime for the `.dc.html` format, `/_blob/` images come from the files `manifest.assets` names, and headless Chrome holds each artboard at its canvas size. Each fluid screen also runs at every `manifest.breakpoints` width its breakpoint wrappers do not cover; a wrapper runs only at its own width. `--only` takes stems or prefixes (`--only bs-hero` covers `bs-hero-a`…`f`); a run that matches nothing fails. A full run replaces the day's screenshots and report; an `--only` run writes to `<theme>/only/` instead, so the full report stays whole. Frames over 2400 px are captured in segments and joined, and a Chrome command that gets no answer within 60 s fails that step and the run moves on. Nothing opens claude.ai, so no sign-in and no bot check. Measured against 130 live artboards it matches 1:1: the same size in 129 (one is 1 px off from rounding), a median of 0.3% of pixels different, all glyph antialiasing.
@@ -32,6 +32,8 @@ It renders the local copy the way the canvas does: a local server serves `<root>
 | `rendered`, `rightSize`, `noHorizontalScroll`, `nothingPastTheEdge`, `noClippedText`, `noRawHoles`, `imagesLoad`, `fontsLoad`, `noScriptErrors`, `frameShowsAllContent` (own size), `matchesCompared` (with `--compare`) | low contrast of rendered text, tap targets under 44 px on phone screens, a frame taller than its content |
 
 - Evidence goes to `.design/checks/<DD-MM-YY>/<theme>/`: one PNG per step, `meta.json`, `report.md`. Exit code 1 on any failure.
+- Screenshot names are `NN-<stem>-<width>.png`: `NN` is the step number, the stem is the file name without `.dc.html` with every character other than letters, digits, `_` and `-` turned into `-` (`ui-topbar.mobile` at 390 → `01-ui-topbar-mobile-390.png`). `meta.json` lists each step's shots.
+- **Phone width, every check**: also run `render-check.mjs <project> --stretch 1.35` on the phone-width frames (`--only` the `.mobile` wrappers, or every screen of a phone app). Stretched copy can push a phone header past 390 px, which the normal run cannot show. Its evidence goes to `stretch/` (`stretch/only/` with `--only`).
 - `--only` takes file names or stems (`Main.mobile`, `ui-cat-lido`); a name also matches its breakpoint and continuation frames (`landing-events.mobile` takes `landing-events.mobile-2`).
 - `--fix-heights` writes every measured content height that does not fit into `canvas.json` and the file's `$preview` height, instead of guessing frame heights by hand; run `kit-layout.mjs` after it, then publish. It only raises heights; empty ground below the content stays a warning to fix by hand.
 - State frames (`manifest.screens.<f>.frames`, or `--` in the name) run only at their own width. A phone page split into `<screen>.mobile` and `<screen>.mobile-2` is judged as one page: each part passes when the series shows all of it.
@@ -45,7 +47,7 @@ It renders the local copy the way the canvas does: a local server serves `<root>
 ## 3b. Themes and longer copy (full checks, final polish)
 
 - **Every theme**: when `tokens.json` has more than one colour theme, run `render-check.mjs <project> --theme <id>` for each theme after the first; it sets `data-theme` on the page, so the dark theme is really rendered. Look at its screenshots too.
-- **Longer copy**: `render-check.mjs <project> --stretch 1.35` lengthens every text by about a third, as a translation (Ukrainian, German) does, and measures again. Text that clips or overflows there gets room now (wrap, `min-width: 0`, no fixed widths on text boxes), not when the translation lands.
+- **Longer copy**: `render-check.mjs <project> --stretch 1.35` over every frame (phone width already ran in step 3) lengthens every text by about a third, as a translation (Ukrainian, German) does, and measures again. Text that clips or overflows there gets room now (wrap, `min-width: 0`, no fixed widths on text boxes), not when the translation lands.
 - **Kit upkeep**: `node <plugin>/scripts/kit-usage.mjs <project>` lists kit components no screen uses and tokens and text styles nothing references. Report them; remove one only when the user agrees (a component may be waiting for a screen not built yet).
 
 ## 4. Look at the evidence (required)

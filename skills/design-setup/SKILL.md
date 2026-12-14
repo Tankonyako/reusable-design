@@ -11,7 +11,7 @@ argument-hint: "[canvas link or title] [project names…]"
 ## 1. Look before asking (no questions yet)
 
 - `guide` with intent `design`. It names the Design type's slug and the Design System type's slug: keep both for `manifest.types`.
-- `list_artifacts` with `type: "Design System"`: the user's existing systems, and a default if one is marked.
+- Existing Design Systems are listed only on the reuse path: when the message names or links one, or asks to reuse one, `list_artifacts` with `type: "Design System"`. A request for a new system never lists them.
 - The command's arguments or the user's message may give a canvas link (reuse that canvas), a title, project names or a brand. A given answer is never asked again.
 
 ## 1b. Ask: existing brand (its own `AskUserQuestion` call, first)
@@ -49,7 +49,7 @@ Leave out any question already answered. Tag every call `"metadata": {"source": 
 
 5. **Variables**, header "Variables", single choice: "Where should the design tokens (colours, type, spacing) live?"
    - "New design system (Recommended)": a Design System artifact; tokens show in the canvas Theme menu
-   - one option per existing system from step 1, at most 2: the marked default first, then the user's own (`mine`) systems that have a `project/tokens.json`, most recent first, each labelled with the system's title
+   - "Reuse an existing system": only now `list_artifacts` with `type: "Design System"`, then ask which in the next call: the marked default first, then the user's own (`mine`) systems that have a `project/tokens.json`, most recent first, at most 4, each labelled with the system's title
    - "Canvas only": tokens kept on this canvas; no Theme menu entries
 6. **Look** (skip if a brand or existing system was given; after "No, but I have ideas", build the three options from those ideas), header "Look": three concrete directions for this product, each naming its ground, accent and type, e.g. "White, cobalt, Inter". Other takes brand hexes. Avoid the anti-slop palettes. Used only if the tokens are new.
 7. **Starter kit**, header "Components", multiSelect: "Which component categories should the kit start with?"

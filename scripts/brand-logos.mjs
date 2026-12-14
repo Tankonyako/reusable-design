@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, unlinkSync } from 'node:fs';
 import { join, resolve, extname, basename } from 'node:path';
 import { parseArgs } from 'node:util';
 
-const usage = `usage: brand-logos.mjs <project> [--add a,b,name=source] [--remove a,b] [--kit id] [--dry]
+const usage = `usage: brand-logos.mjs <project> [--add a,b,name=source] [--flags lv,si] [--remove a,b] [--kit id] [--dry]
 
 Real logos of other companies (payment methods, cards, wallets, coins, banks, social networks, stores, integrations)
 as one kit component, ui-brand (props brand, size, tone color|mono). Never an abstract icon in their place.
@@ -11,7 +11,8 @@ as one kit component, ui-brand (props brand, size, tone color|mono). Never an ab
   --add visa,mastercard,apple-pay   fetched from gilbarbara/logos (full colour) and simple-icons (mono, brand colour)
   --add monobank=logos/mono.svg     a local SVG, e.g. downloaded from the brand's own site
   --add monobank=https://…/logo.svg an SVG from the brand's own site (https only)
-  --remove name,…                   drop logos
+  --flags lv,si,cr                  country flags (ISO 3166 alpha-2) from lipis/flag-icons, as brand="flag-lv"
+  --remove name,…                   drop logos (flags: flag-lv)
   --kit id                          the kit to write into (default: the kit without extends)
   --dry                             print what would be written
   --help                            this text
@@ -28,6 +29,7 @@ const readArgs = () =>
             allowPositionals: true,
             options: {
                 add: { type: 'string' },
+                flags: { type: 'string' },
                 remove: { type: 'string' },
                 kit: { type: 'string' },
                 dry: { type: 'boolean' },
@@ -51,6 +53,7 @@ if (opts.help || !positionals.length)
 const COLOR_URL = (slug) => `https://cdn.jsdelivr.net/gh/gilbarbara/logos@main/logos/${slug}.svg`;
 const MONO_URL = (slug) => `https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/${slug}.svg`;
 const DATA_URL = 'https://cdn.jsdelivr.net/npm/simple-icons@latest/data/simple-icons.json';
+const FLAG_URL = (code) => `https://cdn.jsdelivr.net/gh/lipis/flag-icons@main/flags/4x3/${code}.svg`;
 const FETCH_TIMEOUT_MS = 20000;
 const BRAND_DIR = join('.design', 'brands');
 
@@ -134,6 +137,7 @@ const cleanSvg = (raw, idPrefix, label) =>
             .replace(new RegExp(`url\\(#${safe}\\)`, 'g'), `url(#${idPrefix}-${id})`)
             .replace(new RegExp(`href="#${safe}"`, 'g'), `href="#${idPrefix}-${id}"`);
     }
+    const paintless = !/\bfill\s*[=:]/i.test(svg);
     svg = svg.replace(/<svg\b([^>]*)>/i, (_, attrs) =>
     {
         let a = attrs
@@ -148,7 +152,8 @@ const cleanSvg = (raw, idPrefix, label) =>
                 a += ` viewBox="0 0 ${w} ${h}"`;
             }
         }
-        return `<svg${a} role="img" aria-label="${label}" style="display: block; height: 100%; width: auto">`;
+        const paint = paintless ? '; fill: currentColor' : '';
+        return `<svg${a} role="img" aria-label="${label}" style="display: block; height: 100%; width: auto${paint}">`;
     });
     return svg.replace(/>\s+</g, '><');
 };
@@ -292,6 +297,34 @@ for (const name of list(opts.remove))
 const added = [];
 const failed = [];
 const pending = {};
+const regionName = new Intl.DisplayNames(['en'], { type: 'region' });
+for (const code of list(opts.flags).map((c) => c.toLowerCase()))
+{
+    if (!/^[a-z]{2}$/.test(code))
+    {
+        failed.push(`${code}: a flag takes a two-letter ISO 3166 code`);
+        continue;
+    }
+    const svg = await fetchText(FLAG_URL(code));
+    if (!isSvg(svg))
+    {
+        failed.push(`${code}: no flag in lipis/flag-icons`);
+        continue;
+    }
+    const name = `flag-${code}`;
+    let label = code.toUpperCase();
+    try
+    {
+        label = regionName.of(code.toUpperCase()) ?? label;
+    }
+    catch
+    {
+        label = code.toUpperCase();
+    }
+    pending[name] = { color: svg };
+    existing[name] = { label, color: 'lipis/flag-icons' };
+    added.push(name);
+}
 for (const item of list(opts.add))
 {
     const [name, source] = item.split('=').map((s) => s.trim());
@@ -458,12 +491,14 @@ for (const [name, variants] of Object.entries(pending))
         writeFileSync(join(brandDir, `${name}.mono.svg`), variants.mono);
     }
 }
-for (const file of readdirSync(brandDir))
+for (const name of list(opts.remove))
 {
-    const stem = file.replace(/\.mono\.svg$|\.svg$/, '');
-    if (!existing[stem])
+    for (const file of [`${name}.svg`, `${name}.mono.svg`])
     {
-        unlinkSync(join(brandDir, file));
+        if (existsSync(join(brandDir, file)))
+        {
+            unlinkSync(join(brandDir, file));
+        }
     }
 }
 mkdirSync(root, { recursive: true });

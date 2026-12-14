@@ -31,6 +31,8 @@ The canvas's colour pickers and Text style menu read `ds/<folder>/tokens.json`. 
    {"name": "danger", "value": {"light": "#b42318", "dark": "#ff8a80"}, "usage": "Errors, destructive."},
    {"name": "danger-hover", "value": {"light": "#912018", "dark": "#ffa59d"}, "usage": "Destructive action, hovered."},
    {"name": "danger-press", "value": {"light": "#7a1a14", "dark": "#ffc0ba"}, "usage": "Destructive action, pressed."},
+   {"name": "success", "value": {"light": "#067647", "dark": "#4ade80"}, "usage": "Success text and icons, 4.5:1 on bg."},
+   {"name": "warning", "value": {"light": "#b54708", "dark": "#fbbf24"}, "usage": "Warning icons and text, 3:1 on bg."},
    {"name": "overlay", "value": {"light": "rgba(15,17,21,0.5)", "dark": "rgba(0,0,0,0.6)"}, "usage": "Scrim behind dialogs."}]},
  "type": {"fonts": [],
   "families": {"sans": "\"Inter\", system-ui, sans-serif", "display": "\"Space Grotesk\", \"Inter\", system-ui, sans-serif"},

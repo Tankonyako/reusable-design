@@ -50,7 +50,16 @@ A screen keeps its data and view in its own logic. A `view` prop (enum, e.g. `po
 
 Every modal, drawer and sheet a screen opens gets both, whatever `states` is:
 
-- **Live in the page.** The screen keeps `modal` in its state (`null` or a modal id). The button that opens it sets it (`onClick="{{ openExport }}"`); the close button, the scrim and Escape set it back to `null`. A `modal` prop forces one open: `this.props.modal ?? this.state.modal`. The modal renders inside `<sc-if>` as the kit's `ui-dialog` (its scrim, panel, title, close button and footer) with the modal's own content passed as children. The scrim is `position: fixed` over the whole frame.
+- **Live in the page.** The screen keeps `modal` in its state: unset at first, then a modal id or `'none'`. The `modal` prop is only the initial value: `const open = this.state.modal ?? this.props.modal ?? 'none'`, so a modal frame opens with it and its close button still works. The button that opens it sets state to the id (`onClick="{{ openExport }}"`); the close button, the scrim and Escape set state to `'none'`. Never `this.props.modal ?? this.state.modal`: the prop wins forever and close does nothing. The modal renders inside `<sc-if>` when `open !== 'none'`, as the kit's `ui-dialog` (its scrim, panel, title, close button and footer) with the modal's own content passed as children. The scrim is `position: fixed` over the whole frame.
+- **The scrim is not a clickable div** (a11y-check `click-target`). Its click target is a full-size transparent button behind the panel, a sibling of it, out of the tab order because the close button and Escape cover the keyboard; `.k-dialog-dismiss { position: absolute; inset: 0; background: none; border: 0; }` lives in `kit.css`:
+
+```html
+<div class="k-dialog-scrim" role="presentation">
+<button type="button" class="k-dialog-dismiss" aria-label="Close dialog" tabindex="-1" onClick="{{ close }}"></button>
+<div role="dialog" aria-modal="true" aria-labelledby="dlg-title" class="k-dialog-panel" style="position: relative">…</div>
+</div>
+```
+
 - **Its own frame, under the page.** One artboard per modal, named `<screen>--modal-<id>.dc.html`, containing only `<dc-import name="<screen>" modal="<id>" hint-size="100%,900px"></dc-import>` in a fluid root, never a copy of the screen or the modal. The frame is the viewport size (1440×900 for desktop, 390×844 for phone), so it shows the top of the page dimmed with the modal on top. Its `boards` entry has a `title` ("Package: Export proxies").
 - List them in `manifest.screens.<screen>.modals`. `kit-layout.mjs` puts them in a row directly under the screen's row (state and breakpoint frames stay to its right), so each page's modals are found below it.
 - A modal with its own steps or states (a form with an error, a confirm step) takes a second prop, `modal-step`, and gets a frame per important step, in the same row.
@@ -65,7 +74,7 @@ Screens are joined so Play works as a clickable prototype: open Home, click "See
 - A link to a page section is `href="#id"`.
 - Every screen with a link or a handler gets `"is_interactive": true` in `canvas.json` (`kit-layout.mjs` sets it on screens that have one), so it shows the Play button.
 - A flow whose steps share data (cart → checkout → confirmation keeping the items) is one artboard with a `step` in its state (`format.md`, Links between artboards), not one artboard per step.
-- Breakpoint wrappers link the same way: a phone frame's links point at the other screens' phone frames when they exist (`pricing.mobile.dc.html`), else at the screen.
+- Breakpoint frames link to their own width's frames: the wrapper passes a `device` prop (`device="mobile"`) and the screen builds each `href` from it in `renderVals()`, so `Main.mobile.dc.html` goes to `topup.mobile.dc.html` when that frame exists, else to `topup.dc.html` (`breakpoints.md`).
 - `frames`, `both`: one extra artboard per important state, named `<screen>--<state>.dc.html` (`app-dashboard--empty.dc.html`). It contains **only** `<dc-import name="app-dashboard" view="empty" hint-size="100%,900px"></dc-import>` inside a fluid root, never a copy of the screen. Its `boards` entry has a `title` ("Dashboard: empty") and sits right of the main screen, 80 px apart, on the same page.
 
 Which states count as important: empty (first use), loading, error, and one edge case the content invites (a long name, zero results, an overdue item). A landing page usually needs none; a dashboard needs at least empty and loading.

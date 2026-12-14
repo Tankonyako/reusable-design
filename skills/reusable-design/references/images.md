@@ -101,7 +101,7 @@ node <plugin>/scripts/gen-image.mjs --cost
 node <plugin>/scripts/gen-image.mjs --cost --since today --json
 ```
 
-After any run that generated or cut images, report the spend to the user in the same message: this run, the project total, and the count by tier. If the session has an inline widget tool (such as `show_widget`), show it as a small cost card built from `--cost --json`; otherwise a three-column table (tier/model, images, USD). Say once that these are estimates from list prices; the provider's dashboard has the bill.
+After any run that generated or cut images, report the spend to the user in the same message: this run, the project total, and the count by tier. If the session has an inline widget tool (such as `show_widget`), show it as a small cost card built from `--cost --json`; otherwise a three-column table (tier/model, images, USD). A run with no widget tool (script-only, a subagent) may give the script's `cost:` line as plain text instead. Say once that these are estimates from list prices; the provider's dashboard has the bill.
 
 ## Prompts that fit the design
 

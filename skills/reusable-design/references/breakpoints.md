@@ -26,7 +26,7 @@ A frame's width is the page's viewport, so CSS reacts to the frame. A `data-prop
 
 For a fluid screen and each listed width other than the screen's own (desktop pages are 1440 wide):
 
-- a wrapper artboard `<screen>.<id>.dc.html` (`Main.mobile.dc.html`) containing only `<dc-import name="<screen>" hint-size="100%,<h>px"></dc-import>` inside a fluid root with the screen's head links, like a state frame;
+- a wrapper artboard `<screen>.<id>.dc.html` (`Main.mobile.dc.html`) containing only `<dc-import name="<screen>" device="<id>" hint-size="100%,<h>px"></dc-import>` inside a fluid root with the screen's head links, like a state frame. The screen reads `device` (an enum of the listed ids, no `default` in `data-props`, unset means its own width) only to pick link targets: with `device="mobile"` its links go to the other phone frames (`topup.mobile.dc.html`) when they exist, else to the screen. Layout still follows the frame width, never the prop;
 - a `boards` entry with `w` = the width, `h` = the page's height at that width, `title` "<Screen title> · Mobile", `expand: "fill"`. Start with `h` 8000 (the canvas's limit), run the render check, then set `h` to the content height it reports (the empty-ground warning gives it);
 - listed in `manifest.screens[<screen>].sizes`. `kit-layout.mjs` places them right after the screen, before its state frames.
 
@@ -34,7 +34,7 @@ State frames stay at the screen's own width unless the user asks for them at oth
 
 ### Heights on the canvas
 
-- A frame is at most 8000 px tall; the canvas clamps a taller `h`. A phone page longer than that gets a second wrapper, `<screen>.mobile-2.dc.html`, whose import sits inside `<div style="margin-top: -7900px">` so it shows the rest of the page with a 100 px overlap. List both in `sizes`. Never cut content to fit.
+- A frame is at most 8000 px tall; the canvas clamps a taller `h`. A phone page longer than that gets a second wrapper, `<screen>.mobile-2.dc.html`, whose import (with the same `device`) sits inside `<div style="margin-top: -7900px">` so it shows the rest of the page with a 100 px overlap. List both in `sizes`. Never cut content to fit.
 - `vh` in a frame is the frame's height, and a page frame is as tall as the whole page, so `92vh` makes a hero thousands of pixels tall. Size heroes with `clamp(560px, 62vw, 900px)` or fixed px. `min-height: 100vh` belongs only on a phone app screen's root, whose frame is the device height.
 
 Phone apps with `tablet` listed: the screen root is `width: 100%; min-height: 100vh`, the screen's board is 390×844, and the wrapper's board is 834×1194.
