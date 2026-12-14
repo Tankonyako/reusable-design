@@ -1,11 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync } from 'node:fs';
-import { join, resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, resolve } from 'node:path';
 
-const here = dirname(fileURLToPath(import.meta.url));
-const HINT_FILE = join(here, 'icon-names.json');
-const HINTS = existsSync(HINT_FILE) ? JSON.parse(readFileSync(HINT_FILE, 'utf8')) : {};
 const ICON_DIR = join('.design', 'icons');
 
 const STROKE = { thin: 1, light: 1.5, regular: 2, bold: 2.5 };
@@ -171,12 +167,8 @@ if (opt('search'))
     {
         const term = raw.toLowerCase();
         const needle = needleOf(term);
-        const hints = Object.entries(HINTS)
-            .filter(([k, v]) => k.includes(term) && v[setId])
-            .map(([k, v]) => (k === v[setId] ? k : `${k}=${v[setId]}`));
         const found = [...new Set(all.filter((n) => n.includes(needle)))].sort((a, b) => a.length - b.length);
-        const head = hints.length ? `hints ${hints.slice(0, 8).join(', ')}; ` : '';
-        console.log(`${term}: ${head}${found.slice(0, 24).join(', ') || 'none in ' + setId}`);
+        console.log(`${term}: ${found.slice(0, 24).join(', ') || 'none in ' + setId}`);
     }
     process.exit(0);
 }
@@ -329,7 +321,7 @@ const customIcon = (n) =>
     return [d, faded, rule, viewBox, stroked ? width : 0];
 };
 
-const resolveName = (n) => maps[n] ?? HINTS[n]?.[setId] ?? n;
+const resolveName = (n) => maps[n] ?? n;
 const icons = {};
 const missing = [];
 const unfetched = [];
