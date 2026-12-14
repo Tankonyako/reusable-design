@@ -74,7 +74,16 @@ export function startServer(canvasRoot, blobs)
     const server = http.createServer((req, res) =>
     {
         const url = new URL(req.url, 'http://localhost');
-        const pathname = decodeURIComponent(url.pathname);
+        let pathname;
+        try
+        {
+            pathname = decodeURIComponent(url.pathname);
+        }
+        catch
+        {
+            send(res, 400, 'text/plain', 'malformed path');
+            return;
+        }
         if (pathname === '/__board')
         {
             send(res, 200, TYPES['.html'], harness(url.searchParams));

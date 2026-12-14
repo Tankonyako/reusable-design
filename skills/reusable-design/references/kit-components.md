@@ -93,7 +93,7 @@ return { ...look, label: this.props.label ?? 'Button', disabled, opacity: disabl
 
 `dc-import` passes props, so a container whose inside changes per screen (a card holding a chart on one screen and a form on another) works best like this:
 - **Small, fixed structure**: a prop-driven component (`ui-stat-card` with `label`, `value`, `delta`).
-- **Free content**: a kit **surface style**. Add classes such as `.k-card`, `.k-panel` and `.k-section` to the kit's `tokens.css` (or `ds/<folder>/kit.css`), each built only from tokens. Show them as raw `<div class="k-card">` samples in a "Surfaces" row of the Content category frame (no demo frame of their own), list them in the manifest under the kit's `surfaces`, and use `<div class="k-card">…</div>` in screens.
+- **Free content**: a kit **surface style**. Add classes such as `.k-card`, `.k-panel` and `.k-section` to the kit's `ds/<folder>/kit.css`, each built only from tokens. Never to `tokens.css`: `tokens-css.mjs` rewrites that file whole, so anything added by hand is lost on the next token change. Show them as raw `<div class="k-card">` samples in a "Surfaces" row of the Content category frame (no demo frame of their own), list them in the manifest under the kit's `surfaces`, and use `<div class="k-card">…</div>` in screens.
 
 Never copy a container's inline style from one screen to the next.
 

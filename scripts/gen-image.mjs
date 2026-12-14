@@ -19,10 +19,12 @@ const TIERS = {
     },
 };
 const POLISH_TIERS = new Set(['high', 'max']);
+const DESIGN_CEILING_USD = 0.05;
 
 const PRICES = {
     'gpt-image-2.6-flare': { textIn: 5, imageIn: 8, imageOut: 30, perImage: { low: 0.022, medium: 0.036, high: 0.044, xhigh: 0.08, max: 0.16 } },
     'gpt-image-2.6-sunburst': { textIn: 5, imageIn: 8, imageOut: 30, perImage: { low: 0.022, medium: 0.036, high: 0.044, xhigh: 0.08, max: 0.16 } },
+    'gemini-3.1-flash-lite-image': { imageOut: 30, perImage: { '1K': 0.022, default: 0.022 } },
     'gemini-nano-banana-3': { imageOut: 30, perImage: { '1K': 0.0336, '2K': 0.0504, '4K': 0.113, '8K': 0.3402 } },
     'gemini-nano-banana-2.1': { imageOut: 30, perImage: { '1K': 0.0336, '2K': 0.0504, '4K': 0.113 } },
     'gemini-3.1-flash-image': { imageOut: 30, perImage: { '1K': 0.0336, '2K': 0.0504, '4K': 0.113 } },
@@ -234,7 +236,16 @@ const resolveJob = (job, final) =>
     {
         throw new Error('each job needs prompt and out');
     }
-    return { ...job, provider, tier, aspect, transparent, format, ...base };
+    const { quality: _quality, imageSize: _imageSize, ...own } = job;
+    const resolved = { ...own, provider, tier, aspect, transparent, format, ...base };
+    const listed = prices[resolved.model]?.perImage;
+    const price = listed?.[sizeKey(resolved)] ?? listed?.default;
+    if (!final && price != null && price > DESIGN_CEILING_USD)
+    {
+        throw new Error(`${resolved.model} at ${sizeKey(resolved)} costs about ${usd(price)} an image, above the design `
+            + 'tiers: it is final polish only (pass --final only when the user asked for final images)');
+    }
+    return resolved;
 };
 
 const callOpenAI = async (j, key) =>
@@ -439,7 +450,7 @@ const generate = async (job, { dry, final }) =>
         }
         catch (e)
         {
-            line += `\n  CUT FAILED (image kept): ${e.message}`;
+            line += `\n  CUT FAILED (image kept): ${redact(e.message)}`;
         }
     }
     return { summary: line, cost: total };
@@ -583,6 +594,14 @@ const runAll = async (tasks, fn) =>
     console.log(`cost: ${usd(total)} ${label}${unpriced ? ` (+${unpriced} unpriced)` : ''} · project total ${usd(all)}`);
     return failed;
 };
+
+const fatal = (error) =>
+{
+    console.error(`FAILED: ${redact(error?.message ?? error)}`);
+    process.exit(1);
+};
+process.on('uncaughtException', fatal);
+process.on('unhandledRejection', fatal);
 
 const dry = flag('dry');
 const final = flag('final');

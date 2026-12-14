@@ -74,6 +74,73 @@ const CONTROLS = /<(button|input|select|textarea)\b/gi;
 const HEADING_SIZE = /<(h[1-6])\b[^>]*style="[^"]*font-size\s*:/gi;
 const IMPORT = /<dc-import\b[^>]*?\sname="([^"]+)"/gi;
 
+const listOf = (v) => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.keys(v) : []);
+const colorIn = (s) => s.replace(/url\([^)]*\)/gi, '').match(COLOR);
+
+const canvasCache = new Map();
+const canvasOf = (dir) =>
+{
+    if (!canvasCache.has(dir))
+    {
+        let data = null;
+        try
+        {
+            data = JSON.parse(readFileSync(join(dir, 'canvas.json'), 'utf8'));
+        }
+        catch
+        {}
+        canvasCache.set(dir, data);
+    }
+    return canvasCache.get(dir);
+};
+
+export const kitScope = (absPath, manifest) =>
+{
+    const kits = Object.entries(manifest?.kits ?? {});
+    if (kits.length < 2)
+    {
+        return null;
+    }
+    const prefixOf = (k) => k.prefix ?? 'ui-';
+    const ownerOf = (stem) =>
+    {
+        const listed = kits.find(([, k]) => listOf(k.components).some((c) => c.split('#')[0] === stem));
+        if (listed)
+        {
+            return listed[0];
+        }
+        const byPrefix = kits
+            .filter(([, k]) => stem.startsWith(prefixOf(k)))
+            .sort((a, b) => prefixOf(b[1]).length - prefixOf(a[1]).length);
+        return byPrefix[0]?.[0] ?? null;
+    };
+    const chain = (id) =>
+    {
+        const out = [];
+        for (let cur = id; cur && manifest.kits[cur] && !out.includes(cur); cur = manifest.kits[cur].extends)
+        {
+            out.push(cur);
+        }
+        return out;
+    };
+    const file = basename(absPath);
+    const stem = file.replace(/\.dc\.html$/, '');
+    if (stem.startsWith('bs-'))
+    {
+        return null;
+    }
+    let home = stem.startsWith('ui-') ? ownerOf(stem) : null;
+    if (!home)
+    {
+        const boards = canvasOf(dirname(absPath))?.boards ?? {};
+        const base = stem.split('.')[0];
+        const page = boards[file]?.page ?? boards[`${base}.dc.html`]?.page;
+        const pages = Array.isArray(manifest.pages) ? manifest.pages : [];
+        home = pages.find((p) => p.id === page)?.kit ?? kits.find(([, k]) => k.page === page)?.[0] ?? null;
+    }
+    return home ? { home, allowed: new Set(chain(home)), ownerOf } : null;
+};
+
 const declPairs = (style) =>
     style
         .split(';')
@@ -149,14 +216,14 @@ export const kitInfo = (dir, surfaces = []) =>
 
 export const lintText = (text, ctx) =>
 {
-    const { rel, kitPrefix, known, siblingExists, allow = new Set(), kit } = ctx;
+    const { rel, kitPrefix, known, siblingExists, allow = new Set(), kit, scope, iconFiles } = ctx;
     const findings = [];
     const add = (level, rule, index, msg) => findings.push({ level, rule, file: rel, line: lineOf(text, index), msg });
     if (rel.endsWith('kit.css'))
     {
-        for (const m of text.matchAll(/:[^;{}]*;/g))
+        for (const m of text.matchAll(/:[^;{}]*(?:;|(?=\}))/g))
         {
-            const c = m[0].match(COLOR);
+            const c = colorIn(m[0]);
             if (c)
             {
                 add('error', 'hardcoded-color', m.index, `color literal "${c[0].trim()}" in kit.css: use a token var(--…)`);
@@ -175,7 +242,7 @@ export const lintText = (text, ctx) =>
 
     for (const { s, i } of isBrainstorm ? [] : styleChunks(body))
     {
-        const m = s.match(COLOR);
+        const m = colorIn(s);
         if (m)
         {
             add('error', 'hardcoded-color', i, `color literal "${m[0].trim()}": use a token var(--…); add the token first if it is missing`);
@@ -200,7 +267,8 @@ export const lintText = (text, ctx) =>
         }
     }
 
-    if (!/^ui-(?:[a-z0-9-]+-)?icon\.dc\.html$/.test(basename(rel)))
+    const isIconFile = iconFiles?.size ? iconFiles.has(basename(rel)) : /^ui-(?:[a-z0-9]+-)?icon\.dc\.html$/.test(basename(rel));
+    if (!isIconFile)
     {
         for (const m of body.matchAll(/<svg\b[^>]*\bviewBox="(0 0 24 24|0 0 256 256|0 -960 960 960|0 0 20 20|0 0 16 16)"/g))
         {
@@ -259,6 +327,15 @@ export const lintText = (text, ctx) =>
         {
             add('error', 'import-missing', m.index, `dc-import "${name}" has no ${name}.dc.html beside this file and is not in the kit registry`);
         }
+        else if (scope)
+        {
+            const owner = scope.ownerOf(name);
+            if (owner && !scope.allowed.has(owner))
+            {
+                add('error', 'kit-scope', m.index, `"${name}" belongs to kit "${owner}", but this file uses kit "${scope.home}" `
+                    + `(may import: ${[...scope.allowed].join(', ')}). Move the component to a kit both extend, or add it to "${scope.home}"`);
+            }
+        }
     }
 
     const props = text.match(/data-props='([^']*)'/);
@@ -304,7 +381,8 @@ export const lintText = (text, ctx) =>
 const contextFor = (absPath, rel, manifest) =>
 {
     const kits = Object.values(manifest?.kits ?? {});
-    const known = new Set(kits.flatMap((k) => Object.keys(k.components ?? {}).map((c) => c.split('#')[0])));
+    const known = new Set(kits.flatMap((k) => listOf(k.components).map((c) => c.split('#')[0])));
+    const iconFiles = new Set(kits.flatMap((k) => [`${k.prefix ?? 'ui-'}icon.dc.html`, k.icons?.file].filter(Boolean)));
     return {
         rel,
         kitPrefix: 'ui-',
@@ -316,7 +394,9 @@ const contextFor = (absPath, rel, manifest) =>
                 .flatMap((r) => r.allow ?? []),
         ]),
         siblingExists: (name) => existsSync(join(dirname(absPath), `${name}.dc.html`)),
-        kit: kitInfo(dirname(absPath), kits.flatMap((k) => k.surfaces ?? [])),
+        kit: kitInfo(dirname(absPath), kits.flatMap((k) => listOf(k.surfaces))),
+        scope: kitScope(absPath, manifest),
+        iconFiles,
     };
 };
 
@@ -324,7 +404,7 @@ const walk = (dir) =>
     readdirSync(dir).flatMap((n) =>
     {
         const p = join(dir, n);
-        return statSync(p).isDirectory() ? walk(p) : p.endsWith('.dc.html') || p.endsWith('/kit.css') ? [p] : [];
+        return statSync(p).isDirectory() ? walk(p) : p.endsWith('.dc.html') || basename(p) === 'kit.css' ? [p] : [];
     });
 
 const format = (f) => `${f.level.toUpperCase()} ${f.file}:${f.line} [${f.rule}] ${f.msg}`;
@@ -361,19 +441,20 @@ const runHook = async () =>
     for (const f of ti.files ?? [])
     {
         const asPath = String(f?.as ?? f?.path ?? '');
-        if (!f?.path || !(asPath.endsWith('.dc.html') || asPath.endsWith('/kit.css')) || !existsSync(f.path))
+        if (!f?.path || !(asPath.endsWith('.dc.html') || basename(asPath) === 'kit.css') || !existsSync(f.path))
         {
             continue;
         }
         const rel = String(f.as ?? basename(f.path)).replace(/^project\//, '');
         findings.push(...lintText(readFileSync(f.path, 'utf8'), contextFor(f.path, rel, manifest.data)));
     }
-    if (ti.path && String(ti.path).endsWith('.dc.html'))
+    if (ti.path && (String(ti.path).endsWith('.dc.html') || basename(String(ti.path)) === 'kit.css'))
     {
         const rel = String(ti.path).replace(/^project\//, '');
+        const local = join(dirname(dirname(manifest.path)), manifest.data.root ?? join('.design', 'canvas'), 'project', rel);
         for (const e of ti.edits ?? [])
         {
-            const ctx = { ...contextFor(join(projectDir, '__none__'), rel, manifest.data), siblingExists: () => true };
+            const ctx = { ...contextFor(local, rel, manifest.data), siblingExists: () => true };
             findings.push(...lintText(e.new_text ?? '', ctx).map((x) => ({ ...x, line: '(edit)' })));
         }
     }

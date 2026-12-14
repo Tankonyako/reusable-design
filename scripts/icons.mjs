@@ -97,7 +97,14 @@ if (!existsSync(manifestPath))
     process.exit(1);
 }
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-const kitId = opt('kit') ?? Object.keys(manifest.kits ?? {})[0] ?? 'main';
+const kitIds = Object.keys(manifest.kits ?? {});
+const baseKits = kitIds.filter((id) => !manifest.kits[id].extends);
+if (!opt('kit') && kitIds.length > 1 && baseKits.length !== 1)
+{
+    console.error(`this canvas has several kits (${kitIds.join(', ')}): pass --kit <id> for the kit whose ui-icon to change`);
+    process.exit(2);
+}
+const kitId = opt('kit') ?? (kitIds.length > 1 ? baseKits[0] : kitIds[0]) ?? 'main';
 manifest.kits ??= {};
 if (!manifest.kits[kitId] && !opt('kit') && !Object.keys(manifest.kits).length)
 {
@@ -193,6 +200,7 @@ for (const a of list('add'))
 }
 const remove = new Set(list('remove'));
 const custom = { ...(current.custom ?? {}) };
+const customSrc = {};
 for (const c of list('custom'))
 {
     const [k, file] = c.split('=');
@@ -208,13 +216,8 @@ for (const c of list('custom'))
         console.error(`--custom ${k}: ${file} has "${bad[0]}"; flatten it to plain single-colour paths first`);
         process.exit(2);
     }
-    mkdirSync(join(project, ICON_DIR), { recursive: true });
-    const dest = join(ICON_DIR, `${k}.svg`);
-    if (resolve(file) !== join(project, dest))
-    {
-        copyFileSync(resolve(file), join(project, dest));
-    }
-    custom[k] = dest;
+    custom[k] = join(ICON_DIR, `${k}.svg`);
+    customSrc[k] = resolve(file);
 }
 for (const k of Object.keys(custom))
 {
@@ -317,7 +320,7 @@ const parseSvg = (svg) =>
 };
 const customIcon = (n) =>
 {
-    const svg = readFileSync(join(project, custom[n]), 'utf8');
+    const svg = readFileSync(customSrc[n] ?? join(project, custom[n]), 'utf8');
     const root = attrs(svg.match(/<svg\b([^>]*)>/)?.[1] ?? '');
     const viewBox = root.viewBox ?? `0 0 ${num(root.width) || 24} ${num(root.height) || 24}`;
     const stroked = /\bstroke="(?!none)[^"]+"/.test(svg) && /\bfill="none"/.test(svg);
@@ -329,6 +332,7 @@ const customIcon = (n) =>
 const resolveName = (n) => maps[n] ?? HINTS[n]?.[setId] ?? n;
 const icons = {};
 const missing = [];
+const unfetched = [];
 await Promise.all(
     names.map(async (n) =>
     {
@@ -344,10 +348,19 @@ await Promise.all(
             missing.push(n);
             return;
         }
-        const r = await fetch(`https://cdn.jsdelivr.net/npm/${set.pkg}@${version}/${rel}`);
+        let r;
+        try
+        {
+            r = await fetch(`https://cdn.jsdelivr.net/npm/${set.pkg}@${version}/${rel}`);
+        }
+        catch (error)
+        {
+            unfetched.push(`${n} (${error.message})`);
+            return;
+        }
         if (!r.ok)
         {
-            missing.push(n);
+            unfetched.push(`${n} (HTTP ${r.status})`);
             return;
         }
         icons[n] = parseSvg(await r.text());
@@ -381,7 +394,7 @@ const ownPaint = (n) =>
     }
     return { vb: icon[3], paint: icon[4] ? strokeCss(icon[4]) : 'fill: currentColor; stroke: none' };
 };
-const fileStem = current.file?.replace(/\.dc\.html$/, '') ?? (manifest.kitScope === 'page' && kit.page ? `ui-${kit.page}-icon` : 'ui-icon');
+const fileStem = current.file?.replace(/\.dc\.html$/, '') ?? `${kit.prefix ?? 'ui-'}icon`;
 const fileName = `${fileStem}.dc.html`;
 const root = join(project, manifest.root ?? '.design/canvas', 'project');
 const css = kit.tokens?.css ?? (kit.tokens?.folder ? `ds/${kit.tokens.folder}/tokens.css` : null);
@@ -433,10 +446,23 @@ return { d: icon[0], faded: icon[1] ?? '', rule: icon[2] ? 'evenodd' : 'nonzero'
 `;
 
 const summary = `${setId}@${version} ${weight}: ${ordered.length} icon(s) -> ${join(root, fileName)}${missing.length ? `\nnot in ${setId} (pick one with --add name=<${setId}-name>, try --search <other term>, or draw one and add it with --custom name=file.svg):\n${hintsFor}` : ''}`;
+if (unfetched.length)
+{
+    console.error(`download failed for ${unfetched.join(', ')}: nothing was written, run the same command again`);
+    process.exit(1);
+}
 if (flag('dry'))
 {
     console.log(`DRY ${summary}`);
     process.exit(missing.length ? 1 : 0);
+}
+for (const [k, src] of Object.entries(customSrc))
+{
+    mkdirSync(join(project, ICON_DIR), { recursive: true });
+    if (src !== join(project, custom[k]))
+    {
+        copyFileSync(src, join(project, custom[k]));
+    }
 }
 mkdirSync(root, { recursive: true });
 writeFileSync(join(root, fileName), html);

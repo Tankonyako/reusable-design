@@ -36,26 +36,64 @@ if (!manifestPath)
     process.exit(0);
 }
 
-let m = {};
+const emit = (lines) =>
+{
+    const out = { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: lines.join('\n') } };
+    process.stdout.write(JSON.stringify(out));
+    process.exit(0);
+};
+let m;
 try
 {
     m = JSON.parse(readFileSync(manifestPath, 'utf8'));
 }
-catch
-{}
-const kits = Object.entries(m.kits ?? {}).map(([id, k]) =>
+catch (error)
 {
-    const comps = Object.keys(k.components ?? {});
-    return `  kit "${id}" (page ${k.page ?? '?'}, storage ${k.storage ?? '?'}, categories ${(k.categories ?? []).map((c) => c.name).join('/') || '?'}, tokens ${k.tokens?.css ?? '?'}): ${comps.length} components: ${comps.join(', ') || 'none yet'}; text styles: ${(k.textStyles ?? []).join(', ') || '?'}`;
-});
-const lines = [
-    `This project has a reusable-design setup: ${manifestPath}`,
-    `Canvas: ${m.canvas?.title ?? '?'} ${m.canvas?.url ?? ''} (slug ${m.canvas?.slug ?? '?'}), local files in ${m.root ?? '?'}.`,
-    `Scope ${m.scope ?? '?'}, kit scope ${m.kitScope ?? '?'}, kit placement ${m.kitPlacement ?? '?'}; pages: ${(m.pages ?? []).map((p) => `${p.id}(${p.role})`).join(', ') || '?'}; platform ${m.platform ?? '?'}; breakpoints ${(m.breakpoints ?? []).join(', ') || 'not set'}.`,
-    ...kits,
-    ...(m.brainstorm?.rounds ?? []).filter((r) => !r.picked).map((r) =>
-        `Brainstorm round "${r.topic ?? r.id}" on page ${m.brainstorm.page ?? 'brainstorm'} is waiting for the user's pick: ${(r.files ?? []).join(', ')} (design-brainstorm skill, steps 7-8).`),
-    'Before ANY design work on this canvas, invoke the reusable-design skill. Screens mount kit components with <dc-import>, colour with var(--token), text with t-* classes; never redraw a kit component.',
-];
-const out = { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: lines.join('\n') } };
-process.stdout.write(JSON.stringify(out));
+    emit([
+        `This project has a reusable-design manifest at ${manifestPath}, but it does not parse: ${error.message}.`,
+        'Fix the JSON (or restore it from the canvas and the local files) before any design work; '
+            + 'the kit, tokens and screens are recorded there.',
+    ]);
+}
+const list = (v) => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.keys(v) : []);
+const names = (v, key) => (Array.isArray(v) ? v.map((x) => (typeof x === 'object' ? x?.[key] ?? x?.id : x)) : list(v));
+try
+{
+    const kits = Object.entries(m.kits ?? {}).map(([id, k]) =>
+    {
+        const comps = list(k.components);
+        const parts = [
+            `page ${k.page ?? '?'}`,
+            `prefix ${k.prefix ?? 'ui-'}`,
+            `storage ${k.storage ?? '?'}`,
+            `categories ${names(k.categories, 'name').join('/') || '?'}`,
+            `tokens ${k.tokens?.css ?? '?'}`,
+        ];
+        const styles = list(k.textStyles).join(', ') || '?';
+        return `  kit "${id}" (${parts.join(', ')}): ${comps.length} components: ${comps.join(', ') || 'none yet'}; `
+            + `text styles: ${styles}`;
+    });
+    const pages = (Array.isArray(m.pages) ? m.pages : []).map((p) => `${p.id}(${p.role ?? '?'}${p.kit ? `, kit ${p.kit}` : ''})`);
+    const brainstorm = m.brainstorm && typeof m.brainstorm === 'object' ? m.brainstorm : {};
+    const rounds = (Array.isArray(brainstorm.rounds) ? brainstorm.rounds : []).filter((r) => r && !r.picked);
+    emit([
+        `This project has a reusable-design setup: ${manifestPath}`,
+        `Canvas: ${m.canvas?.title ?? '?'} ${m.canvas?.url ?? ''} (slug ${m.canvas?.slug ?? '?'}), local files in ${m.root ?? '?'}.`,
+        `Scope ${m.scope ?? '?'}, kit scope ${m.kitScope ?? '?'}, kit placement ${m.kitPlacement ?? '?'}; `
+            + `pages: ${pages.join(', ') || '?'}; platform ${m.platform ?? '?'}; `
+            + `breakpoints ${list(m.breakpoints).join(', ') || 'not set'}.`,
+        ...kits,
+        ...rounds.map((r) => `Brainstorm round "${r.topic ?? r.id}" on page ${brainstorm.page ?? 'brainstorm'} is waiting `
+            + `for the user's pick: ${list(r.files).join(', ')} (design-brainstorm skill, steps 7-8).`),
+        'Before ANY design work on this canvas, invoke the reusable-design skill. First sync: the canvas may have changed '
+            + 'since the local copy. Screens mount kit components with <dc-import>, colour with var(--token), text with '
+            + 't-* classes; never redraw a kit component.',
+    ]);
+}
+catch (error)
+{
+    emit([
+        `This project has a reusable-design manifest at ${manifestPath}, but its shape is unexpected (${error.message}).`,
+        'Read it directly before any design work, and invoke the reusable-design skill.',
+    ]);
+}
