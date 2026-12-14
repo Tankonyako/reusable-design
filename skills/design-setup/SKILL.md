@@ -94,7 +94,7 @@ Nobody to answer (headless, subagent, timed out)? Take every Recommended option 
    - Foundations first: `ui-icon` and, for a brand, `ui-logo`. The icon list is chosen for this project every time, never copied from another project or a fixed list:
      1. List what the project needs: the controls of the chosen starter categories (a select needs a chevron, a dialog a close, an alert its status icons), then the product's own nouns and actions from the brief and the planned pages (a sushi menu: fish, bowl, chili; an observatory: telescope, moon, ticket).
      2. Look them up in the chosen set in one call: `node <plugin>/scripts/icons.mjs <project> --set <set> --search telescope,moon,ticket,…`. It prints matches per term.
-     3. Generate: `--add <names>`, naming each icon by what it means in this product; `--map <name>=<set-name>` when the set calls it something else.
+     3. Generate: `--add <names>`, naming each icon by what it means in this product; `--add <name>=<set-name>` when the set calls it something else (`--add close=x,search=magnifying-glass`).
      4. Nothing fitting in the set: try another term, or draw a single-colour SVG and add it with `--custom <name>=<file.svg>` (Icons in `kit-components.md`). Never substitute an unrelated icon.
    - with `mobile` or `tablet` in `breakpoints`: `meta.responsive` sizes in `tokens.json` (`tokens.md`), and a compact form plus a 390 px demo for each row component (`breakpoints.md`)
    - then each chosen category: its label note, its component files or category file, its category frame; with `states` `frames` or `both`, the category frame has the state columns (`states.md`)

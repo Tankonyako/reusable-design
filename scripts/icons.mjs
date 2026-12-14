@@ -4,7 +4,8 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const HINTS = JSON.parse(readFileSync(join(here, 'icon-names.json'), 'utf8'));
+const HINT_FILE = join(here, 'icon-names.json');
+const HINTS = existsSync(HINT_FILE) ? JSON.parse(readFileSync(HINT_FILE, 'utf8')) : {};
 const ICON_DIR = join('.design', 'icons');
 
 const STROKE = { thin: 1, light: 1.5, regular: 2, bold: 2.5 };
@@ -57,12 +58,12 @@ const SETS = {
 
 const usage = `usage:
   icons.mjs <project> [--set phosphor|lucide|tabler|heroicons|material] [--weight <w>] [--kit <id>]
-                      [--add name,name] [--remove name,name] [--map name=set-name,...]
+                      [--add name,name=set-name] [--remove name,name] [--map name=set-name,...]
                       [--custom name=file.svg,...] [--dry]
   icons.mjs <project> --search <term,term,...> [--set <set>]
   icons.mjs --sets
-Names are the project's own (cart, telescope, close…). Each resolves through the project's --map, then the
-hints in icon-names.json, then the set's own name. --custom copies a single-colour SVG to .design/icons/ and
+Names are the project's own (cart, telescope, close…). Each resolves through the project's map, else the set's
+own name; --add close=x maps and adds in one step. --custom copies a single-colour SVG to .design/icons/ and
 embeds it. Writes <root>/project/ui-icon.dc.html (per-page kit: ui-<page>-icon.dc.html) and kits.<id>.icons.`;
 
 const args = process.argv.slice(2);
@@ -139,19 +140,30 @@ const version = switching || !current.version || flag('update')
 const listing = await jsonFetch(`https://data.jsdelivr.com/v1/packages/npm/${set.pkg}@${version}?structure=flat`);
 const files = new Set(listing.files.map((f) => f.name.replace(/^\//, '')));
 
-if (opt('search'))
+const setNames = () =>
 {
     const probe = set.path('@@', weight);
     const dir = probe.slice(0, probe.lastIndexOf('/') + 1);
     const suffix = probe.slice(probe.indexOf('@@') + 2);
-    const all = [...files]
+    return [...new Set([...files]
         .filter((f) => f.startsWith(dir) && f.endsWith(suffix) && !f.slice(dir.length).includes('/'))
         .map((f) => f.slice(dir.length, f.length - suffix.length))
-        .filter((n) => !(setId === 'material' && n.endsWith('-fill')));
+        .filter((n) => !(setId === 'material' && n.endsWith('-fill'))))];
+};
+const needleOf = (term) => (setId === 'material' ? term.replace(/-/g, '_') : term.replace(/_/g, '-'));
+const suggest = (name, all) =>
+{
+    const terms = [name, ...name.split(/[-_]/)].filter((t) => t.length >= 3).map(needleOf);
+    return all.filter((n) => terms.some((t) => n.includes(t))).sort((a, b) => a.length - b.length).slice(0, 6);
+};
+
+if (opt('search'))
+{
+    const all = setNames();
     for (const raw of list('search'))
     {
         const term = raw.toLowerCase();
-        const needle = setId === 'material' ? term.replace(/-/g, '_') : term.replace(/_/g, '-');
+        const needle = needleOf(term);
         const hints = Object.entries(HINTS)
             .filter(([k, v]) => k.includes(term) && v[setId])
             .map(([k, v]) => (k === v[setId] ? k : `${k}=${v[setId]}`));
@@ -166,6 +178,14 @@ const maps = { ...(switching ? {} : current.map ?? {}) };
 for (const m of list('map'))
 {
     const [k, v] = m.split('=');
+    if (k && v)
+    {
+        maps[k] = v;
+    }
+}
+for (const a of list('add'))
+{
+    const [k, v] = a.split('=');
     if (k && v)
     {
         maps[k] = v;
@@ -203,7 +223,7 @@ for (const k of Object.keys(custom))
         delete custom[k];
     }
 }
-const names = [...new Set([...(current.names ?? []), ...list('add'), ...Object.keys(custom)])]
+const names = [...new Set([...(current.names ?? []), ...list('add').map((a) => a.split('=')[0]), ...Object.keys(custom)])]
     .filter((n) => !remove.has(n));
 if (!names.length)
 {
@@ -331,8 +351,21 @@ await Promise.all(
             return;
         }
         icons[n] = parseSvg(await r.text());
+        if (real !== n)
+        {
+            maps[n] = real;
+        }
     }),
 );
+for (const n of Object.keys(maps))
+{
+    if (!names.includes(n) || custom[n])
+    {
+        delete maps[n];
+    }
+}
+const allNames = missing.length ? setNames() : [];
+const hintsFor = missing.map((n) => `  ${n}: ${suggest(n, allNames).join(', ') || 'nothing close'}`).join('\n');
 
 const strokeCss = (w) =>
     `fill: none; stroke: currentColor; stroke-width: ${w}; stroke-linecap: round; stroke-linejoin: round`;
@@ -399,7 +432,7 @@ return { d: icon[0], faded: icon[1] ?? '', rule: icon[2] ? 'evenodd' : 'nonzero'
 </html>
 `;
 
-const summary = `${setId}@${version} ${weight}: ${ordered.length} icon(s) -> ${join(root, fileName)}${missing.length ? `\nnot in ${setId}: ${missing.join(', ')} (find one with --search <term>, then --map name=<${setId}-name>, or draw one and add it with --custom name=file.svg)` : ''}`;
+const summary = `${setId}@${version} ${weight}: ${ordered.length} icon(s) -> ${join(root, fileName)}${missing.length ? `\nnot in ${setId} (pick one with --add name=<${setId}-name>, try --search <other term>, or draw one and add it with --custom name=file.svg):\n${hintsFor}` : ''}`;
 if (flag('dry'))
 {
     console.log(`DRY ${summary}`);
