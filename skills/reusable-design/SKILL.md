@@ -56,6 +56,8 @@ When one task adds 3 or more independent kit categories or screens and the Agent
 | Kit page positions | `node <plugin>/scripts/kit-layout.mjs <project>` | hand-placed `x`,`y` |
 | "Show me 6 heroes", explore directions, alternatives | the `design-brainstorm` skill: `bs-*` variants on the Brainstorm page, pick, then rebuild the pick kit-first | variants drawn on the screens page, sketch markup copied into a screen |
 | An icon | `<dc-import name="ui-icon" icon="cart">`; a missing one: `node <plugin>/scripts/icons.mjs <project> --search <term>` then `--add <name>`; your own SVG: `--custom <name>=<file.svg>`; another set: `--set <set>` (`references/kit-components.md`, Icons) | a hand-drawn `<svg>`/path anywhere outside the generated `ui-icon`, emoji |
+| Another company's logo (payment method, card, coin, bank, store, sign-in, integration) | the real logo through `ui-brand`: `node <plugin>/scripts/brand-logos.mjs <project> --add visa,paypal`; a brand in no set: its SVG from the brand's own site, `--add name=file.svg` (`references/logos.md`) | an icon-set glyph (card, coin, bank), the name in a coloured box, a redrawn logo |
+| The product's own logo | its real logo from the brand materials or the product's site; with none, a well-set wordmark (`references/logos.md`) | an invented clip-art mark (bolt, shield, globe, sparkle, blob) |
 | Mobile, tablet, desktop | the widths in `manifest.breakpoints`: breakpoint frames `<screen>.mobile.dc.html` importing the screen, fluid inline layout, `@media` only in `kit.css`, `meta.responsive` text sizes (`references/breakpoints.md`) | a copied screen per width, a fixed-px page root |
 | Boolean prop | `disabled="{{ yes }}"` with `yes: true` in `renderVals()` | `disabled="false"` (a string) |
 

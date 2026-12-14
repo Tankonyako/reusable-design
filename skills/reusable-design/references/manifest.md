@@ -40,6 +40,7 @@ The canvas is the truth for artboard contents; the manifest is the truth for *wh
         "css": "ds/tallyo/tokens.css"
       },
       "icons": { "set": "phosphor", "weight": "regular", "version": "2.1.1", "licence": "MIT", "file": "ui-icon.dc.html", "names": ["close", "check", "search", "cart"] },
+      "brands": { "file": "ui-brand.dc.html", "logos": { "visa": { "label": "Visa", "hex": "1A1F71", "color": "gilbarbara/logos", "mono": "simple-icons" } } },
       "textStyles": ["t-display", "t-h1", "t-h2", "t-h3", "t-body", "t-small", "t-label"],
       "components": {
         "ui-button": {
@@ -84,6 +85,7 @@ Field notes:
 - `usedBy` lists screens and kit components that import a component; state frames and `ui-cat-*` frames don't count.
 - `screens`: every screen artboard (the first is `Main.dc.html`; others are named by what they are, e.g. `history.dc.html`), its page, its `flow` (a row block on the page, e.g. "Onboarding", "Send"), its `view` states and its state frames, in flow order.
 - `platform`: `web` (fluid pages), `phone` (390×844 frames) or `both`.
+- `kits.<id>.brands`: written by `brand-logos.mjs` (`logos.md`): the `ui-brand` file and each logo's label, brand colour and source; the SVGs live in `.design/brands/`.
 - `screens.<file>.modals`: the screen's modal frames (`<screen>--modal-<id>.dc.html`, `states.md`, Modals), placed in a row under the screen.
 - `breakpoints`: widths the design is shown at, from `desktop`, `tablet`, `mobile` (`breakpoints.md`). Default `["desktop"]` for web, `["mobile"]` for phone. A page entry can set its own (`pages[].breakpoints`, e.g. a desktop-only dashboard next to a responsive site); the render check uses the page's list, then this one. `screens.<file>.sizes` lists a screen's breakpoint frames.
 - `contrastPairs` (optional): `[[fg, bg, min], …]` token pairs `a11y-check.mjs` tests instead of its defaults.

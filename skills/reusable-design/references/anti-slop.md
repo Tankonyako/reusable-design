@@ -14,6 +14,8 @@ Patterns that mark a design as machine-made. Each one is cut unless the user's b
 - A coloured word inside a headline.
 - Glassmorphism panels over a blurred gradient, when nobody asked for glass. Background blur the user asks for (a frosted panel over a photo or map, a blurred photo behind text) is not slop: build it with a blur token and something real behind it.
 - Bento grids of identical bordered tiles, each with an icon, a title and one line.
+- A generic icon (card, coin, bank, wallet) or the name in a coloured box where a real company's logo belongs: payment methods, coins, stores, sign-in, integrations (`logos.md`). **lint: brand-without-logo**
+- An invented logo mark: a lightning bolt, shield, globe, sparkle, hexagon or gradient blob next to the product name. Use the real logo, or a well-set wordmark (`logos.md`).
 
 ## Copy
 - Filler verbs: unlock, supercharge, seamless, elevate, revolutionize, empower, effortless, next-level, cutting-edge, game-changer. **lint: slogan-words**

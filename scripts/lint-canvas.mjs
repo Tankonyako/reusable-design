@@ -219,7 +219,8 @@ export const kitInfo = (dir, surfaces = []) =>
 
 export const lintText = (text, ctx) =>
 {
-    const { rel, kitPrefix, known, siblingExists, allow = new Set(), kit, scope, iconFiles } = ctx;
+    const { rel, kitPrefix, known, siblingExists, siblingText, allow = new Set(), kit, scope } = ctx;
+    const { iconFiles, brandFiles } = ctx;
     const findings = [];
     const add = (level, rule, index, msg) => findings.push({ level, rule, file: rel, line: lineOf(text, index), msg });
     if (rel.endsWith('kit.css'))
@@ -243,7 +244,10 @@ export const lintText = (text, ctx) =>
     const isBrainstorm = basename(rel).startsWith('bs-');
     const body = stripScripts(text);
 
-    for (const { s, i } of isBrainstorm ? [] : styleChunks(body))
+    const isBrandFile = brandFiles?.size
+        ? brandFiles.has(basename(rel))
+        : /^ui-(?:[a-z0-9]+-)?brand\.dc\.html$/.test(basename(rel));
+    for (const { s, i } of isBrainstorm || isBrandFile ? [] : styleChunks(body))
     {
         const m = colorIn(s);
         if (m)
@@ -270,8 +274,26 @@ export const lintText = (text, ctx) =>
         }
     }
 
+    const BRAND_NAMES = /\b(Visa|Mastercard|MasterCard|PayPal|Apple Pay|Google Pay|Stripe|Klarna|Bitcoin|Ethereum|Tether|USDT|Monobank|Privat24|LiqPay|WhitePay|Paddle|Revolut|Wise|Payoneer|Binance|Coinbase|MetaMask|App Store|Google Play|Slack|Discord|Telegram|WhatsApp|GitHub|Shopify|Notion|Figma)\b/;
+    if (!isBrandFile && (isKit || !isBrainstorm))
+    {
+        const visible = body.replace(/<(?:style|helmet)\b[\s\S]*?<\/(?:style|helmet)>/gi, '').replace(/<[^>]*>/g, ' ');
+        const named = BRAND_NAMES.exec(visible);
+        const brandImport = /<dc-import\b[^>]*\bname="ui-(?:[a-z0-9]+-)?brand"/;
+        const usesLogo = (markup) => brandImport.test(markup) || /<img\b[^>]*src="\/_blob\//.test(markup);
+        if (named && !usesLogo(body))
+        {
+            const imported = [...body.matchAll(/<dc-import\b[^>]*\bname="([^"]+)"/g)].map((m) => m[1]);
+            const viaKit = imported.some((name) => usesLogo(siblingText?.(name) ?? ''));
+            if (!viaKit)
+            {
+                add('warn', 'brand-without-logo', text.indexOf(named[0]), `"${named[0]}" is named but no real logo is shown: add it to ui-brand (scripts/brand-logos.mjs --add) and import it, or an uploaded logo image (references/logos.md)`);
+            }
+        }
+    }
+
     const isIconFile = iconFiles?.size ? iconFiles.has(basename(rel)) : /^ui-(?:[a-z0-9]+-)?icon\.dc\.html$/.test(basename(rel));
-    if (!isIconFile)
+    if (!isIconFile && !isBrandFile)
     {
         for (const m of body.matchAll(/<svg\b[^>]*\bviewBox="(0 0 24 24|0 0 256 256|0 -960 960 960|0 0 20 20|0 0 16 16)"/g))
         {
@@ -408,6 +430,7 @@ const contextFor = (absPath, rel, manifest, page = null) =>
     const kits = Object.values(manifest?.kits ?? {});
     const known = new Set(kits.flatMap((k) => listOf(k.components).map((c) => c.split('#')[0])));
     const iconFiles = new Set(kits.flatMap((k) => [`${k.prefix ?? 'ui-'}icon.dc.html`, k.icons?.file].filter(Boolean)));
+    const brandFiles = new Set(kits.flatMap((k) => [`${k.prefix ?? 'ui-'}brand.dc.html`, k.brands?.file].filter(Boolean)));
     return {
         rel,
         kitPrefix: 'ui-',
@@ -419,9 +442,15 @@ const contextFor = (absPath, rel, manifest, page = null) =>
                 .flatMap((r) => r.allow ?? []),
         ]),
         siblingExists: (name) => existsSync(join(dirname(absPath), `${name}.dc.html`)),
+        siblingText: (name) =>
+        {
+            const path = join(dirname(absPath), `${name}.dc.html`);
+            return existsSync(path) ? readFileSync(path, 'utf8') : '';
+        },
         kit: kitInfo(dirname(absPath), kits.flatMap((k) => listOf(k.surfaces))),
         scope: kitScope(absPath, manifest, page),
         iconFiles,
+        brandFiles,
     };
 };
 

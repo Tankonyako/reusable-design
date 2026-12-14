@@ -151,7 +151,7 @@ Components are grouped into **categories**, in this order: Foundations, then the
    - `per-component`: `ui-cat-<category>.dc.html`. Its components appear only as `dc-import`s; the row labels, section headings and layout wrappers around them are plain markup with kit classes
    - `per-category`: the category file itself (`ui-<category>.dc.html` with no `part`), placed here, with no demo row above it
 
-**Foundations** holds the base pieces every other category imports: `ui-icon` always, `ui-logo` when there is a brand. They are its demo row, so the block is published first and nothing waits on a later category. `ui-icon` is always its own file, also under `per-category`. `ui-logo` under `per-category` is a part of `ui-foundations.dc.html`; a part that needs another part of the same file renders that markup from a shared helper in its own logic instead of importing itself. Then `ui-cat-foundations.dc.html` with:
+**Foundations** holds the base pieces every other category imports: `ui-icon` always, `ui-logo` when there is a brand, `ui-brand` when the product shows other companies' logos (`logos.md`). They are its demo row, so the block is published first and nothing waits on a later category. `ui-icon` is always its own file, also under `per-category`. `ui-logo` under `per-category` is a part of `ui-foundations.dc.html`; a part that needs another part of the same file renders that markup from a shared helper in its own logic instead of importing itself. Then `ui-cat-foundations.dc.html` with:
 - every icon in the kit: one `<dc-import name="ui-icon" icon="…">` per name in `kits.<id>.icons.names`, with the name under it
 - colour swatches (a `div` with `background: var(--token)` and the token name as text)
 - every text style rendered with its class

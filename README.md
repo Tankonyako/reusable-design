@@ -75,6 +75,7 @@ scripts/
 ├── tokens-css.mjs       tokens.json to tokens.css, with responsive text sizes
 ├── kit-layout.mjs       kit page, screen rows and brainstorm rounds on the canvas
 ├── icons.mjs            ui-icon from Phosphor, Lucide, Tabler, Heroicons or Material, plus custom SVGs
+├── brand-logos.mjs      ui-brand: real logos of payment methods, coins, stores, integrations
 ├── gen-image.mjs        OpenAI and Nano Banana images in draft/standard/high/max, cost log, background removal
 ├── mcp-images.mjs       images MCP server on the MCP SDK (generate_images, remove_background, image_cost, image_models)
 ├── bg-setup.mjs         local rembg + BiRefNet environment
