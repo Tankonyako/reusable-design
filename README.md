@@ -2,6 +2,8 @@
 
 A Claude Code plugin for kit-first design on Claude Design canvases (claude.ai artifacts): screens are assembled from a reusable `dc-import` UI kit, values come from tokens, headings from text styles, and every check runs on the real render.
 
+![reusable-design: the UI kit drawn component by component, screens built from it, the checks, and ten demo projects](docs/showcase.gif)
+
 Each skill is also a slash command:
 
 | Command | Does |
