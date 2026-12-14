@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const ALIASES = JSON.parse(readFileSync(join(here, 'icon-names.json'), 'utf8'));
+const HINTS = JSON.parse(readFileSync(join(here, 'icon-names.json'), 'utf8'));
+const ICON_DIR = join('.design', 'icons');
 
 const STROKE = { thin: 1, light: 1.5, regular: 2, bold: 2.5 };
 const SETS = {
@@ -56,11 +57,13 @@ const SETS = {
 
 const usage = `usage:
   icons.mjs <project> [--set phosphor|lucide|tabler|heroicons|material] [--weight <w>] [--kit <id>]
-                      [--add name,name] [--remove name,name] [--map name=set-name,...] [--dry]
-  icons.mjs <project> --search <term> [--set <set>]
+                      [--add name,name] [--remove name,name] [--map name=set-name,...]
+                      [--custom name=file.svg,...] [--dry]
+  icons.mjs <project> --search <term,term,...> [--set <set>]
   icons.mjs --sets
-Names are semantic (cart, search, close…; see icon-names.json) or a set's own icon name.
-Writes <root>/project/ui-icon.dc.html (per-page kit: ui-<page>-icon.dc.html) and kits.<id>.icons in the manifest.`;
+Names are the project's own (cart, telescope, close…). Each resolves through the project's --map, then the
+hints in icon-names.json, then the set's own name. --custom copies a single-colour SVG to .design/icons/ and
+embeds it. Writes <root>/project/ui-icon.dc.html (per-page kit: ui-<page>-icon.dc.html) and kits.<id>.icons.`;
 
 const args = process.argv.slice(2);
 const opt = (name) =>
@@ -138,17 +141,21 @@ const files = new Set(listing.files.map((f) => f.name.replace(/^\//, '')));
 
 if (opt('search'))
 {
-    const term = opt('search').toLowerCase();
     const probe = set.path('@@', weight);
     const dir = probe.slice(0, probe.lastIndexOf('/') + 1);
     const suffix = probe.slice(probe.indexOf('@@') + 2);
-    const needle = setId === 'material' ? term.replace(/-/g, '_') : term.replace(/_/g, '-');
-    const names = [...files].filter((f) => f.startsWith(dir) && f.endsWith(suffix) && !f.slice(dir.length).includes('/')).map((f) => f.slice(dir.length, f.length - suffix.length)).filter((n) => n.includes(needle) && !(suffix === '.svg' && setId === 'material' && n.endsWith('-fill')));
-    const semantic = Object.keys(ALIASES).filter((k) => k.includes(term));
-    console.log(`${setId}@${version} names containing "${term}": ${[...new Set(names)].sort().slice(0, 60).join(', ') || 'none'}`);
-    if (semantic.length)
+    const all = [...files]
+        .filter((f) => f.startsWith(dir) && f.endsWith(suffix) && !f.slice(dir.length).includes('/'))
+        .map((f) => f.slice(dir.length, f.length - suffix.length))
+        .filter((n) => !(setId === 'material' && n.endsWith('-fill')));
+    for (const raw of list('search'))
     {
-        console.log(`semantic names: ${semantic.join(', ')}`);
+        const term = raw.toLowerCase();
+        const needle = setId === 'material' ? term.replace(/-/g, '_') : term.replace(/_/g, '-');
+        const hint = HINTS[term]?.[setId];
+        const found = [...new Set(all.filter((n) => n.includes(needle)))].sort((a, b) => a.length - b.length);
+        const head = hint ? `hint ${hint}; ` : '';
+        console.log(`${term}: ${head}${found.slice(0, 24).join(', ') || 'none in ' + setId}`);
     }
     process.exit(0);
 }
@@ -163,7 +170,39 @@ for (const m of list('map'))
     }
 }
 const remove = new Set(list('remove'));
-const names = [...new Set([...(current.names ?? []), ...list('add')])].filter((n) => !remove.has(n));
+const custom = { ...(current.custom ?? {}) };
+for (const c of list('custom'))
+{
+    const [k, file] = c.split('=');
+    if (!k || !file || !existsSync(resolve(file)))
+    {
+        console.error(`--custom ${c}: give name=path/to/icon.svg`);
+        process.exit(2);
+    }
+    const svg = readFileSync(resolve(file), 'utf8');
+    const bad = svg.match(/\btransform=|<image\b|<text\b|<use\b|Gradient\b|<style\b|<script\b/);
+    if (bad)
+    {
+        console.error(`--custom ${k}: ${file} has "${bad[0]}"; flatten it to plain single-colour paths first`);
+        process.exit(2);
+    }
+    mkdirSync(join(project, ICON_DIR), { recursive: true });
+    const dest = join(ICON_DIR, `${k}.svg`);
+    if (resolve(file) !== join(project, dest))
+    {
+        copyFileSync(resolve(file), join(project, dest));
+    }
+    custom[k] = dest;
+}
+for (const k of Object.keys(custom))
+{
+    if (remove.has(k))
+    {
+        delete custom[k];
+    }
+}
+const names = [...new Set([...(current.names ?? []), ...list('add'), ...Object.keys(custom)])]
+    .filter((n) => !remove.has(n));
 if (!names.length)
 {
     console.error('no icons yet: pass --add cart,search,close,…');
@@ -254,13 +293,28 @@ const parseSvg = (svg) =>
     }
     return [main.join(''), faded.join(''), evenodd ? 1 : 0];
 };
+const customIcon = (n) =>
+{
+    const svg = readFileSync(join(project, custom[n]), 'utf8');
+    const root = attrs(svg.match(/<svg\b([^>]*)>/)?.[1] ?? '');
+    const viewBox = root.viewBox ?? `0 0 ${num(root.width) || 24} ${num(root.height) || 24}`;
+    const stroked = /\bstroke="(?!none)[^"]+"/.test(svg) && /\bfill="none"/.test(svg);
+    const width = Number(svg.match(/stroke-width="([\d.]+)"/)?.[1] ?? root['stroke-width'] ?? 2);
+    const [d, faded, rule] = parseSvg(svg);
+    return [d, faded, rule, viewBox, stroked ? width : 0];
+};
 
-const resolveName = (n) => maps[n] ?? ALIASES[n]?.[setId] ?? n;
+const resolveName = (n) => maps[n] ?? HINTS[n]?.[setId] ?? n;
 const icons = {};
 const missing = [];
 await Promise.all(
     names.map(async (n) =>
     {
+        if (custom[n])
+        {
+            icons[n] = customIcon(n);
+            return;
+        }
         const real = resolveName(n);
         const rel = real ? set.path(real, weight) : null;
         if (!rel || !files.has(rel))
@@ -278,11 +332,20 @@ await Promise.all(
     }),
 );
 
+const strokeCss = (w) =>
+    `fill: none; stroke: currentColor; stroke-width: ${w}; stroke-linecap: round; stroke-linejoin: round`;
 const paint = set.paint(weight);
-const paintCss = paint === 'fill'
-    ? 'fill: currentColor; stroke: none'
-    : `fill: none; stroke: currentColor; stroke-width: ${paint}; stroke-linecap: round; stroke-linejoin: round`;
+const paintCss = paint === 'fill' ? 'fill: currentColor; stroke: none' : strokeCss(paint);
 const ordered = names.filter((n) => icons[n]);
+const ownPaint = (n) =>
+{
+    const icon = icons[n];
+    if (!custom[n])
+    {
+        return null;
+    }
+    return { vb: icon[3], paint: icon[4] ? strokeCss(icon[4]) : 'fill: currentColor; stroke: none' };
+};
 const fileStem = current.file?.replace(/\.dc\.html$/, '') ?? (manifest.kitScope === 'page' && kit.page ? `ui-${kit.page}-icon` : 'ui-icon');
 const fileName = `${fileStem}.dc.html`;
 const root = join(project, manifest.root ?? '.design/canvas', 'project');
@@ -295,7 +358,17 @@ const props = {
     label: { editor: 'text', default: '' },
     $preview: { width: 48, height: 48 },
 };
-const table = ordered.map((n) => `${JSON.stringify(n)}: ${JSON.stringify(icons[n][1] || icons[n][2] ? icons[n] : [icons[n][0]])}`).join(',\n');
+const entry = (n) =>
+{
+    const [d, faded, rule] = icons[n];
+    const own = ownPaint(n);
+    if (own)
+    {
+        return [d, faded, rule, own.vb, own.paint];
+    }
+    return faded || rule ? [d, faded, rule] : [d];
+};
+const table = ordered.map((n) => `${JSON.stringify(n)}: ${JSON.stringify(entry(n))}`).join(',\n');
 const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -306,7 +379,7 @@ ${css ? `<link rel="stylesheet" href="${css}">\n` : ''}${kitCss ? `<link rel="st
 <body>
 <x-dc>
 <helmet><style>body{margin:0}</style></helmet>
-<svg viewBox="${set.viewBox}" width="{{ size }}" height="{{ size }}" role="img" aria-label="{{ label }}" aria-hidden="{{ hidden }}" style="display: block; flex: none; ${paintCss}"><path d="{{ faded }}" style="opacity: 0.2"></path><path d="{{ d }}" style="fill-rule: {{ rule }}"></path></svg>
+<svg viewBox="{{ vb }}" width="{{ size }}" height="{{ size }}" role="img" aria-label="{{ label }}" aria-hidden="{{ hidden }}" style="display: block; flex: none; {{ paint }}"><path d="{{ faded }}" style="opacity: 0.2"></path><path d="{{ d }}" style="fill-rule: {{ rule }}"></path></svg>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='${JSON.stringify(props)}'>
 class Component extends DCLogic {
@@ -316,7 +389,7 @@ ${table}
 };
 const icon = icons[this.props.icon] ?? icons[${JSON.stringify(fallback)}];
 const label = this.props.label ?? '';
-return { d: icon[0], faded: icon[1] ?? '', rule: icon[2] ? 'evenodd' : 'nonzero', size: Number(this.props.size ?? 20), label, hidden: label ? 'false' : 'true' };
+return { d: icon[0], faded: icon[1] ?? '', rule: icon[2] ? 'evenodd' : 'nonzero', vb: icon[3] ?? ${JSON.stringify(set.viewBox)}, paint: icon[4] ?? ${JSON.stringify(paintCss)}, size: Number(this.props.size ?? 20), label, hidden: label ? 'false' : 'true' };
 }
 }
 </script>
@@ -324,7 +397,7 @@ return { d: icon[0], faded: icon[1] ?? '', rule: icon[2] ? 'evenodd' : 'nonzero'
 </html>
 `;
 
-const summary = `${setId}@${version} ${weight}: ${ordered.length} icon(s) -> ${join(root, fileName)}${missing.length ? `\nnot in ${setId}: ${missing.join(', ')} (find one with --search <term>, then --map name=<${setId}-name>)` : ''}`;
+const summary = `${setId}@${version} ${weight}: ${ordered.length} icon(s) -> ${join(root, fileName)}${missing.length ? `\nnot in ${setId}: ${missing.join(', ')} (find one with --search <term>, then --map name=<${setId}-name>, or draw one and add it with --custom name=file.svg)` : ''}`;
 if (flag('dry'))
 {
     console.log(`DRY ${summary}`);
@@ -341,6 +414,7 @@ kit.icons = {
     names,
     ...(missing.length ? { missing } : {}),
     ...(Object.keys(maps).length ? { map: maps } : {}),
+    ...(Object.keys(custom).length ? { custom } : {}),
 };
 kit.components ??= {};
 const stem = fileStem;
@@ -352,5 +426,22 @@ kit.components[stem] = {
     generated: 'scripts/icons.mjs',
 };
 writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
-console.log(summary);
+const canvasPath = join(root, 'canvas.json');
+let placedNote = '';
+if (existsSync(canvasPath))
+{
+    const canvas = JSON.parse(readFileSync(canvasPath, 'utf8'));
+    canvas.boards ??= {};
+    if (!canvas.boards[fileName])
+    {
+        const page = kit.page ?? canvas.pages?.[0]?.id;
+        canvas.boards[fileName] = { x: 0, y: 0, w: 48, h: 48, ...(page ? { page } : {}), title: 'Icon' };
+        canvas.order ??= [];
+        const before = canvas.order.findIndex((f) => canvas.boards[f]?.page === page);
+        canvas.order.splice(before < 0 ? canvas.order.length : before, 0, fileName);
+        writeFileSync(canvasPath, JSON.stringify(canvas, null, 2) + '\n');
+        placedNote = `\nadded a ${fileName} frame to canvas.json: run kit-layout.mjs to place it`;
+    }
+}
+console.log(summary + placedNote);
 process.exit(missing.length ? 1 : 0);

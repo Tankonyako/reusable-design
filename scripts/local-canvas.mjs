@@ -113,7 +113,11 @@ export function startServer(canvasRoot, blobs)
             const { port } = server.address();
             resolve({
                 origin: `http://127.0.0.1:${port}`,
-                close: () => new Promise((done) => server.close(() => done())),
+                close: () => new Promise((done) =>
+                {
+                    server.close(() => done());
+                    server.closeAllConnections();
+                }),
             });
         });
     });

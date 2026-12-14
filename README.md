@@ -8,6 +8,7 @@ Each skill is also a slash command:
 |---|---|
 | `/reusable-design:design-setup [canvas or title] [projects]` | Interview (projects, kit scope and page, component storage, tokens, look, starter components, states, icon set, platform, breakpoints, images, permissions), then builds the canvas, a Design System artifact, the UI kit laid out by category and `.design/manifest.json` |
 | `/reusable-design:design-check [screens]` | Lint, accessibility, kit reuse, then every screen rendered in Chrome at each breakpoint with measured faults; fixes what it can and saves evidence to `.design/checks/<DD-MM-YY>/<theme>/` |
+| `/reusable-design:design-brainstorm [topic] [count]` | N genuinely different variants of a section or screen on a temporary Brainstorm page (kit rules relaxed, slop rules kept), then the pick rebuilt kit-first on the real screen |
 | `reusable-design` (loads by itself) | The discipline: kit components by `<dc-import>`, `var(--token)` values, `t-*` text styles, uploaded assets, anti-slop |
 
 `design-setup` also runs by itself when design work starts in a project without a manifest; `design-check` after the first build of a screen set.
@@ -42,6 +43,7 @@ hooks/            hooks.json, run-node.sh (finds node, fails open)
 skills/
 ├── reusable-design/  SKILL.md + references/ (tokens, kit, states, breakpoints, assets, images, manifest, anti-slop)
 ├── design-setup/     SKILL.md
+├── design-brainstorm/ SKILL.md
 └── design-check/     SKILL.md + visual-check.md (screenshot fallback) + templates/NOTES.md
 scripts/
 ├── render-check.mjs     every artboard and breakpoint rendered locally: measurements, screenshots, pixel compare
@@ -52,8 +54,8 @@ scripts/
 ├── lint-canvas.mjs      linter, CLI and PreToolUse hook (colours, kit redraws, headings, imports, slop)
 ├── a11y-check.mjs       token contrast in every theme, names, labels, alt, heading order, targets
 ├── tokens-css.mjs       tokens.json to tokens.css, with responsive text sizes
-├── kit-layout.mjs       kit page and screen rows on the canvas
-├── icons.mjs            ui-icon from Phosphor, Lucide, Tabler, Heroicons or Material
+├── kit-layout.mjs       kit page, screen rows and brainstorm rounds on the canvas
+├── icons.mjs            ui-icon from Phosphor, Lucide, Tabler, Heroicons or Material, plus custom SVGs
 ├── gen-image.mjs        OpenAI and Nano Banana images in draft/standard/high/max, cost log, background removal
 ├── mcp-images.mjs       images MCP server (generate_images, remove_background, image_cost, image_models)
 ├── bg-setup.mjs         local rembg + BiRefNet environment

@@ -12,7 +12,7 @@ Patterns that mark a design as machine-made. Each one is cut unless the user's b
 - Emoji used as icons or bullets. **lint: emoji (error)**
 - Sparkle or magic-wand icons next to anything "AI".
 - A coloured word inside a headline.
-- Glassmorphism panels over a blurred gradient, when nobody asked for glass.
+- Glassmorphism panels over a blurred gradient, when nobody asked for glass. Background blur the user asks for (a frosted panel over a photo or map, a blurred photo behind text) is not slop: build it with a blur token and something real behind it.
 - Bento grids of identical bordered tiles, each with an icon, a title and one line.
 
 ## Copy
@@ -37,4 +37,4 @@ When the brief names a style, the matching rules above stop applying **for that 
 | cyber, neon, terminal, synthwave | `glow`, `gradient-text`, `eyebrow` | black ground, one or two neon accents as tokens, glow as a shadow token (`--glow-accent`), monospace as a text style (`t-code`), a scanline or grid texture as a generated image or an uploaded SVG pattern (not a CSS gradient), and restraint: glow only on the one thing to look at per section |
 | brutalist | `left-border-card` | heavy borders and raw type as tokens |
 
-Record it in the manifest: `"look": {"name": "liquid glass", "allow": ["gradient-wash", "glow"]}`. The linter then skips those warnings. Errors (colour literals, emoji, lorem) are never lifted.
+Record it in the manifest: `"look": {"name": "liquid glass", "allow": ["gradient-wash", "glow"]}`. The linter then skips those warnings. Errors (colour literals, emoji, lorem) are never lifted. On the Brainstorm page a round can lift rules too ("try gradients"): its `allow` in `manifest.brainstorm.rounds` covers only that round's files.

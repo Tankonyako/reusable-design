@@ -170,9 +170,10 @@ export const lintText = (text, ctx) =>
         return findings;
     }
     const isKit = basename(rel).startsWith(kitPrefix);
+    const isBrainstorm = basename(rel).startsWith('bs-');
     const body = stripScripts(text);
 
-    for (const { s, i } of styleChunks(body))
+    for (const { s, i } of isBrainstorm ? [] : styleChunks(body))
     {
         const m = s.match(COLOR);
         if (m)
@@ -203,11 +204,11 @@ export const lintText = (text, ctx) =>
     {
         for (const m of body.matchAll(/<svg\b[^>]*\bviewBox="(0 0 24 24|0 0 256 256|0 -960 960 960|0 0 20 20|0 0 16 16)"/g))
         {
-            add('error', 'icon-outside-ui-icon', m.index, `icon-sized <svg viewBox="${m[1]}"> drawn by hand: use <dc-import name="ui-icon" icon="…">, and add a missing icon with scripts/icons.mjs --add`);
+            add(isBrainstorm ? 'warn' : 'error', 'icon-outside-ui-icon', m.index, `icon-sized <svg viewBox="${m[1]}"> drawn by hand: use <dc-import name="ui-icon" icon="…">, and add a missing icon with scripts/icons.mjs --add (or --custom name=file.svg)`);
         }
     }
 
-    if (!isKit)
+    if (!isKit && !isBrainstorm)
     {
         for (const m of body.matchAll(CONTROLS))
         {
@@ -308,7 +309,12 @@ const contextFor = (absPath, rel, manifest) =>
         rel,
         kitPrefix: 'ui-',
         known,
-        allow: new Set(manifest?.look?.allow ?? []),
+        allow: new Set([
+            ...(manifest?.look?.allow ?? []),
+            ...(manifest?.brainstorm?.rounds ?? [])
+                .filter((r) => (r.files ?? []).includes(basename(absPath)))
+                .flatMap((r) => r.allow ?? []),
+        ]),
         siblingExists: (name) => existsSync(join(dirname(absPath), `${name}.dc.html`)),
         kit: kitInfo(dirname(absPath), kits.flatMap((k) => k.surfaces ?? [])),
     };

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { stitchVertical } from './png-stitch.mjs';
 
 const PORT_WAIT_MS = 15000;
@@ -9,6 +9,7 @@ const POLL_MS = 100;
 const COMMAND_TIMEOUT_MS = 60000;
 const SHOT_TIMEOUT_MS = 30000;
 const SEGMENT_PX = 2400;
+const PROFILE_PREFIX = 'reusable-design-chrome-';
 
 const CHROME_PATHS = [
     process.env.CHROME_PATH,
@@ -28,6 +29,53 @@ export function findChrome()
     return CHROME_PATHS.find((candidate) => candidate && fs.existsSync(candidate)) ?? null;
 }
 
+function sweepOrphans()
+{
+    if (process.platform === 'win32')
+    {
+        return;
+    }
+    let rows = '';
+    try
+    {
+        rows = execFileSync('ps', ['-ax', '-o', 'pid=,ppid=,command='], { encoding: 'utf8' });
+    }
+    catch
+    {
+        return;
+    }
+    const live = new Set();
+    for (const line of rows.split('\n'))
+    {
+        const m = line.match(/^\s*(\d+)\s+(\d+)\s+(.*)$/);
+        const dir = m?.[3].match(/--user-data-dir=(\S*reusable-design-chrome-\w+)/)?.[1];
+        if (!dir)
+        {
+            continue;
+        }
+        if (m[2] === '1' && /--remote-debugging-port=0/.test(m[3]))
+        {
+            try
+            {
+                process.kill(Number(m[1]));
+            }
+            catch
+            {
+                live.add(dir);
+            }
+            continue;
+        }
+        live.add(dir);
+    }
+    for (const name of fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith(PROFILE_PREFIX)))
+    {
+        if (![...live].some((d) => path.basename(d) === name))
+        {
+            fs.rmSync(path.join(os.tmpdir(), name), { recursive: true, force: true });
+        }
+    }
+}
+
 export async function launchChrome({ headless = true } = {})
 {
     if (typeof WebSocket !== 'function')
@@ -39,7 +87,8 @@ export async function launchChrome({ headless = true } = {})
     {
         throw new Error('Chrome not found: set CHROME_PATH');
     }
-    const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'reusable-design-chrome-'));
+    sweepOrphans();
+    const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), PROFILE_PREFIX));
     const args = [
         '--user-data-dir=' + profileDir,
         '--remote-debugging-port=0',
@@ -55,10 +104,35 @@ export async function launchChrome({ headless = true } = {})
         args.unshift('--headless=new');
     }
     const child = spawn(chrome, args, { stdio: 'ignore' });
-    const wsUrl = await readDebuggerUrl(profileDir);
-    const browser = await connect(wsUrl);
+    const killChild = () =>
+    {
+        if (child.exitCode === null)
+        {
+            child.kill();
+        }
+    };
+    const onSignal = (signal) =>
+    {
+        killChild();
+        process.exit(signal === 'SIGINT' ? 130 : 143);
+    };
+    process.once('exit', killChild);
+    process.once('SIGINT', onSignal);
+    process.once('SIGTERM', onSignal);
+    process.once('SIGHUP', onSignal);
+    let browser;
+    try
+    {
+        browser = await connect(await readDebuggerUrl(profileDir));
+    }
+    catch (error)
+    {
+        killChild();
+        throw error;
+    }
     browser.close = async () =>
     {
+        process.off('exit', killChild);
         try
         {
             await browser.send('Browser.close');

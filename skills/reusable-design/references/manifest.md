@@ -52,6 +52,12 @@ The canvas is the truth for artboard contents; the manifest is the truth for *wh
   "screens": {
     "app-dashboard.dc.html": { "page": "app", "flow": "Console", "interactive": true, "states": ["populated", "empty", "loading"], "sizes": ["app-dashboard.mobile.dc.html"], "frames": ["app-dashboard--empty.dc.html", "app-dashboard--loading.dc.html"] }
   },
+  "brainstorm": {
+    "page": "brainstorm",
+    "rounds": [
+      { "id": "hero", "topic": "Hero", "files": ["bs-hero-a.dc.html", "bs-hero-b.dc.html", "bs-hero-c.dc.html", "bs-hero-d.dc.html"], "allow": ["gradient-wash"], "picked": "bs-hero-c.dc.html", "builtInto": "Main.dc.html" }
+    ]
+  },
   "assets": {
     "logo.svg": { "url": "/_blob/<id>", "source": "user file ~/brand/logo.svg", "kit": "main" }
   },
@@ -66,7 +72,7 @@ Field notes:
 - `assets.<file>`: `url`, `source`, `file` (the local copy, relative to the project; the render check serves it for the `/_blob/` url, falling back to a `.design/...` path in `source`, then `.design/assets/<file>`), `kit`, `usedBy` (screens and components showing it), `generated` (`provider`, `model`, `tier`, `prompt`) for generated images, and `previous` (the replaced `/_blob/` url) after a re-render.
 - `data.<name>`: sample datasets shared by screens (`{"usedBy": [...], "items": [...]}`).
 - `canvas.json` `launch` opens on the kit page until the first screen is published; then switch it to that screen's page.
-- `kits.<id>.icons`: written by `scripts/icons.mjs`, never by hand. `names` are the semantic names screens may use; `missing` lists names the current set lacks; `map` holds `--map` overrides.
+- `kits.<id>.icons`: written by `scripts/icons.mjs`, never by hand. `names` are the semantic names screens may use; `missing` lists names the current set lacks; `map` holds `--map` overrides; `custom` maps each custom icon to its stored SVG in `.design/icons/`.
 - `root`: the local folder holding `project/`, the working copy of the canvas files. Keep it in the project (`.design/canvas`), not in a scratch folder, so the next session can edit and publish from it. Add `.design/canvas/` to `.gitignore` only if the user asks.
 - `scope`: `single` (one project on the canvas) or `multi` (one page per project).
 - `kitScope`: `canvas` (one kit, key `main`) or `page` (one kit per screens page, keyed by page id, prefix `ui-<page>-`).
@@ -79,6 +85,7 @@ Field notes:
 - `contrastPairs` (optional): `[[fg, bg, min], …]` token pairs `a11y-check.mjs` tests instead of its defaults.
 - `checks`: the last design checks, newest first, `{"at", "scope", "result", "left": [...]}` (the `design-check` skill).
 - `look`: a named style and the slop rule ids it lifts (`anti-slop.md`).
+- `brainstorm`: the temporary Brainstorm page and its rounds (the `design-brainstorm` skill). `files` are `bs-*` artboards in variant order; `cols` (optional) sets how many sit in a row; `allow` lifts slop rules for that round only; `picked` and `builtInto` record the choice and the real screen it was rebuilt on. `kit-layout.mjs` places the rounds; the linter relaxes kit rules for `bs-*` files.
 - `images`: optional; the generation config lives in `.design/image-gen.json`, never keys.
 - `storage`: `per-component` (key = file stem) or `per-category` (key = `<file stem>#<part>`, e.g. `ui-controls#button`, with `file` and `part` fields). `categories` is in kit-page order; `frame` is the category frame's file.
 - `components.<name>.props`: an array = enum options, `"text"`, `"boolean"`, `"number"`, `"object"`. `box` is the `hint-size` to use in importers. `sizes` (optional) lists the component's compact-width demo wrappers (`["ui-nav-bar.mobile.dc.html"]`, `breakpoints.md`), placed right after its demo frame.

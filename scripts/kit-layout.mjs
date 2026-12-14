@@ -49,12 +49,10 @@ const planKit = (kitId, kit) =>
     const rowMax = Math.max(width, MAX_ROW);
     const blocks = (kit.categories ?? []).map((cat) =>
     {
-        const demos = perCategory
-            ? []
-            : [...new Set(comps
-                .filter(([, c]) => c.category === cat.id)
-                .flatMap(([k, c]) => [`${k.split('#')[0]}.dc.html`, ...(c.sizes ?? [])]))]
-                .filter((f) => f !== cat.frame && boardOf(f));
+        const demos = [...new Set(comps
+            .filter(([, c]) => c.category === cat.id)
+            .flatMap(([k, c]) => [`${k.split('#')[0]}.dc.html`, ...(c.sizes ?? [])]))]
+            .filter((f) => f !== cat.frame && boardOf(f) && !(perCategory && f === `${kit.prefix ?? 'ui-'}${cat.id}.dc.html`));
         return { cat, demos };
     });
     const layout = (startY) =>
@@ -175,7 +173,58 @@ const planScreens = () =>
     }
 };
 
+const planBrainstorm = () =>
+{
+    const bs = manifest.brainstorm;
+    if (!bs?.rounds?.length)
+    {
+        return;
+    }
+    const page = bs.page ?? 'brainstorm';
+    canvas.pages ??= [];
+    if (!canvas.pages.some((p) => p.id === page))
+    {
+        canvas.pages.push({ id: page, name: 'Brainstorm' });
+        moves.push(`page "${page}" added`);
+    }
+    let y = 0;
+    for (const round of bs.rounds)
+    {
+        const files = (round.files ?? []).filter((f) => boardOf(f));
+        const cols = Math.max(1, round.cols ?? (files.length > 4 ? 3 : 2));
+        let rowY = y + LABEL_TO_ROW;
+        let x = 0;
+        let rowH = 0;
+        let widest = 0;
+        files.forEach((f, i) =>
+        {
+            const b = boardOf(f);
+            if (i > 0 && i % cols === 0)
+            {
+                rowY += rowH + GAP_ROW;
+                x = 0;
+                rowH = 0;
+            }
+            move(f, x, rowY);
+            b.page = page;
+            x += b.w + GAP_X;
+            rowH = Math.max(rowH, b.h);
+            widest = Math.max(widest, x - GAP_X);
+        });
+        const id = `bs-${slug(round.id ?? round.topic)}`;
+        const text = round.topic ?? round.id;
+        const note = canvas.notes[id] ?? (canvas.notes[id] = { text, kind: 'title1' });
+        if (note.x !== 0 || note.y !== y)
+        {
+            moves.push(`label "${text}": (${note.x},${note.y}) -> (0,${y})`);
+        }
+        Object.assign(note, { text, x: 0, y, maxW: Math.max(MIN_W, widest), page });
+        y = rowY + rowH + BLOCK_GAP;
+    }
+};
+
 planScreens();
+planBrainstorm();
 for (const [id, kit] of Object.entries(manifest.kits ?? {}))
 {
     planKit(id, kit);

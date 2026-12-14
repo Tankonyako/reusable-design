@@ -43,7 +43,8 @@ A canvas has **one source of truth per concern**: the UI kit owns every componen
 | Hover, focus, disabled, empty, loading… | the `state` prop on kit components, the `view` prop on screens, frames per `manifest.states` (`references/states.md`) | a copied screen per state |
 | A kit component reports a click or selection | an `on-select`/`on-change` callback prop; the screen owns the data | data or selection stored inside the kit component |
 | Kit page positions | `node <plugin>/scripts/kit-layout.mjs <project>` | hand-placed `x`,`y` |
-| An icon | `<dc-import name="ui-icon" icon="cart">`; a missing one: `node <plugin>/scripts/icons.mjs <project> --add <name>`; another set: `--set <set>` (`references/kit-components.md`, Icons) | a hand-drawn `<svg>`/path anywhere outside the generated `ui-icon`, emoji |
+| "Show me 6 heroes", explore directions, alternatives | the `design-brainstorm` skill: `bs-*` variants on the Brainstorm page, pick, then rebuild the pick kit-first | variants drawn on the screens page, sketch markup copied into a screen |
+| An icon | `<dc-import name="ui-icon" icon="cart">`; a missing one: `node <plugin>/scripts/icons.mjs <project> --search <term>` then `--add <name>`; your own SVG: `--custom <name>=<file.svg>`; another set: `--set <set>` (`references/kit-components.md`, Icons) | a hand-drawn `<svg>`/path anywhere outside the generated `ui-icon`, emoji |
 | Mobile, tablet, desktop | the widths in `manifest.breakpoints`: breakpoint frames `<screen>.mobile.dc.html` importing the screen, fluid inline layout, `@media` only in `kit.css`, `meta.responsive` text sizes (`references/breakpoints.md`) | a copied screen per width, a fixed-px page root |
 | Boolean prop | `disabled="{{ yes }}"` with `yes: true` in `renderVals()` | `disabled="false"` (a string) |
 

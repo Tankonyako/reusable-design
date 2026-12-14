@@ -8,7 +8,7 @@ A kit component is an ordinary artboard file that screens mount with `<dc-import
 - **Variants are props.** A new look is a new option on `variant`, never a second file or part.
 - **Head**: the `support.js` line, then the kit's `tokens.css` and `kit.css` (`<link rel="stylesheet" href="ds/<folder>/tokens.css">`, then `kit.css`), so it renders alone on its own artboard too. Screens link the same two. Both files are part of this skill's install, next to the system's copied `tokens.json`.
 - **Helmet**: only `body{margin:0}`, a Google Fonts `css2` link, or an upload `@font-face`. It is re-run in every importer, so nothing else goes there.
-- **Root**: sets `font-family` and `color` from tokens. Inline-size widgets (button, chip, avatar) use `display: inline-flex`. Fill-width widgets (field, card, nav, table row) use `width: 100%`, and the importer's wrapper sets the width.
+- **Root**: sets `font-family` and `color` from tokens. Inline-size widgets (button, chip, avatar) use `display: inline-flex`. Fill-width widgets (field, card, nav, table row) use `width: 100%` with `box-sizing: border-box` on the root itself (a `.x *` rule does not reach the root, and padding then pushes it past the frame), and the importer's wrapper sets the width.
 - **Values**: tokens only, through `var(--…)` in `style="…"`. SVG paint is `style="fill: var(--x)"` or `stroke="currentColor"`, because `var()` does not work in a presentation attribute.
 - **Text**: through props (`label`, `title`, `body`, `meta`). Text styles come from classes: `class="t-label"`.
 - **Props**: declare every prop in `data-props`.
@@ -137,10 +137,12 @@ Components are grouped into **categories**, in this order: Foundations, then the
 
 ### Icons
 
-`ui-icon` is generated, never hand-drawn: `node <plugin>/scripts/icons.mjs <project> --set phosphor --add cart,search,close`. It fetches the set's SVGs from jsDelivr, converts each to one path, and writes `ui-icon.dc.html` (per-page kit: `ui-<page>-icon.dc.html`) with the props `icon` (enum), `size` (px, default 20) and `label` (empty means decorative and `aria-hidden`; set it on icon-only controls). It also records `kits.<id>.icons` (set, weight, version, names) and the component in the manifest.
+`ui-icon` is generated, never hand-drawn: `node <plugin>/scripts/icons.mjs <project> --set phosphor --add cart,search,close`. When `canvas.json` has no frame for it yet, the script adds one; run `kit-layout.mjs` after. It fetches the set's SVGs from jsDelivr, converts each to one path, and writes `ui-icon.dc.html` (per-page kit: `ui-<page>-icon.dc.html`) with the props `icon` (enum), `size` (px, default 20) and `label` (empty means decorative and `aria-hidden`; set it on icon-only controls). It also records `kits.<id>.icons` (set, weight, version, names) and the component in the manifest.
 
-- **Names are semantic** (`cart`, `close`, `chevron-right`, `success`…, listed in `scripts/icon-names.json`) and stay the same in every set, so screens and components never change when the set does. A set's own name works too (`--add fish`).
-- **A new icon**: `--add <name>`. Not sure of the name? `--search <term>`. A semantic name missing from the set: `--map <name>=<set-name>`.
+- **Each project has its own list**, picked at setup from what its components and pages need (`kits.<id>.icons.names`) and grown with `--add` as screens need more. There is no fixed starter set.
+- **Names describe meaning in the product** (`cart`, `close`, `telescope`) and stay the same when the set changes, so screens never change with it. `scripts/icon-names.json` only holds hints for common UI names across sets; a set's own name works too (`--add fish`).
+- **A new icon**: `--search a,b,c` finds candidates in the set, then `--add <name>`. A name the set spells differently: `--map <name>=<set-name>`.
+- **Custom icons** (the user wants their own, or no set has it): a single-colour SVG of plain paths or shapes, no transforms, text, images, gradients or styles. `--custom <name>=<file.svg>` copies it to `.design/icons/<name>.svg` (the stored source), records it in `kits.<id>.icons.custom`, and embeds it in `ui-icon` with its own viewBox and fill or stroke. It survives set changes. Edit the stored SVG and rerun the script to change it; never paste a path into a component.
 - **Changing the set or weight**: `--set lucide` or `--weight bold`, then publish the one regenerated file. Icons the new set lacks are reported; map them or pick another name. Never edit `ui-icon.dc.html` by hand, and never draw an icon's path in another component or screen: import `ui-icon`.
 - Sets: `phosphor` (default; regular, bold, light, thin, fill, duotone), `lucide`, `tabler` (fill), `heroicons` (fill), `material` (fill, rounded, sharp). `--sets` lists them with licences; record the licence in the manifest (the script does).
 - Colour comes from `currentColor`: set `color` on the parent, never on the icon.
