@@ -1,6 +1,6 @@
 # Generated images
 
-When a design needs imagery that the user hasn't supplied and no open library has (food photos, product shots, hero scenes, textures, backdrops for glass UI), generate it. With the plugin installed, use its `images` MCP tools: `generate_images`, `remove_background`, `image_cost`, `image_models` (named `mcp__plugin_reusable-design_images__*`). They take the same jobs, flags and rules as `scripts/gen-image.mjs`, which is the fallback when the tools are absent. Then treat the result like any external asset (`assets.md`): look at it, upload it once, record it, reuse it.
+When a design needs imagery that the user hasn't supplied and no open library has (food photos, product shots, hero scenes, textures, backdrops for glass UI), generate it. A real place, landmark, object, logo or the product's own images are searched for instead, with `find-asset.mjs` (`finding-assets.md`). With the plugin installed, use its `images` MCP tools: `generate_images`, `remove_background`, `image_cost`, `image_models` (named `mcp__plugin_reusable-design_images__*`). They take the same jobs, flags and rules as `scripts/gen-image.mjs`, which is the fallback when the tools are absent. Then treat the result like any external asset (`assets.md`): look at it, upload it once, record it, reuse it.
 
 ## Config: `.design/image-gen.json`
 
