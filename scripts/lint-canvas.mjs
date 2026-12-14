@@ -74,6 +74,8 @@ const EMOJI = /\p{Emoji_Presentation}|️/u;
 const CONTROLS = /<(button|input|select|textarea)\b/gi;
 const HEADING_SIZE = /<(h[1-6])\b[^>]*style="[^"]*font-size\s*:/gi;
 const IMPORT = /<dc-import\b[^>]*?\sname="([^"]+)"/gi;
+const BLOB = /\/_blob\/([A-Za-z0-9_-]+)/g;
+const HEAD_PARTS = /<helmet\b[\s\S]*?<\/helmet>|<head\b[\s\S]*?<\/head>|<link\b[^>]*>/gi;
 
 const listOf = (v) => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.keys(v) : []);
 const colorIn = (s) => s.replace(/url\([^)]*\)/gi, '').match(COLOR);
@@ -314,6 +316,28 @@ export const lintText = (text, ctx) =>
                     }
                 }
             }
+        }
+    }
+
+    if (!isKit)
+    {
+        const firstLine = new Map();
+        const reported = new Set();
+        const outsideHead = text.replace(HEAD_PARTS, (m) => m.replace(/[^\n]/g, ' '));
+        for (const m of outsideHead.matchAll(BLOB))
+        {
+            if (!firstLine.has(m[1]))
+            {
+                firstLine.set(m[1], lineOf(text, m.index));
+                continue;
+            }
+            if (reported.has(m[1]))
+            {
+                continue;
+            }
+            reported.add(m[1]);
+            add('warn', 'image-repeat', m.index, `uploaded image /_blob/${m[1]} is shown again (first on line `
+                + `${firstLine.get(m[1])}): the same photo twice on one page reads as filler; use another image or drop one`);
         }
     }
 

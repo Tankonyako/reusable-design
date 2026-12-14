@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alert</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/tempo/tokens.css">
+<link rel="stylesheet" href="ds/tempo/kit.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+</helmet>
+<div class="{{ cls }}" role="status">
+<span class="k-alert__icon"><dc-import name="ui-icon" icon="{{ icon }}" size="20" hint-size="20px,20px"></dc-import></span>
+<span class="k-alert__text"><span class="t-label">{{ title }}</span><span class="t-small k-muted">{{ body }}</span></span>
+<sc-if value="{{ dismissible }}" hint-placeholder-val="{{ false }}"><button type="button" class="{{ closeCls }}" aria-label="Dismiss" onClick="{{ dismiss }}"><dc-import name="ui-icon" icon="close" size="18" hint-size="18px,18px"></dc-import></button></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tone":{"editor":"enum","options":["info","success","warning","danger"],"default":"info"},"title":{"editor":"text","default":"Session saved"},"body":{"editor":"text","default":"25 minutes added to today."},"dismissible":{"editor":"boolean","default":true},"state":{"editor":"enum","options":["hover","focus"]},"onDismiss":{"editor":null},"$preview":{"width":358,"height":76}}'>
+class Component extends DCLogic {
+renderVals() {
+const p = this.props;
+const tone = p.tone ?? 'info';
+return { cls: 'k-alert k-alert--' + tone, icon: { info: 'info', success: 'check', warning: 'alert', danger: 'alert' }[tone], title: p.title ?? 'Session saved', body: p.body ?? '25 minutes added to today.', dismissible: p.dismissible !== false, closeCls: 'k-alert__close' + (p.state ? ' is-' + p.state : ''), dismiss: () => p.onDismiss?.() };
+}
+}
+</script>
+</body>
+</html>

@@ -109,6 +109,8 @@ A kit component reports what happened through callback props named `on-<event>` 
 
 ## Domain components
 
+Charts, tables and pagination for dashboards follow `data-components.md`.
+
 Components specific to the product (a map, a route timeline, an invoice row) are kit components too. They go in a category named after the domain ("Maps", "Billing"), added after the starter categories. Their defaults carry a small sample, just enough for their own demo frame; screens pass their real data in as props. A `dc-import` cannot hand data back to its parent, so a dataset used by several screens (the menu, the cart) is written once in the manifest under `data.<name>` and copied verbatim into each screen's logic; change it in the manifest first, then in every screen that lists it in `usedBy`.
 
 ## Storage: chosen at setup (`kit.storage`)

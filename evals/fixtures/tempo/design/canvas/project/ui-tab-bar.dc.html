@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tab bar</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/tempo/tokens.css">
+<link rel="stylesheet" href="ds/tempo/kit.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+</helmet>
+<nav class="k-tabbar" aria-label="Primary">
+<sc-for list="{{ tabs }}" as="tab" hint-placeholder-count="2">
+<a href="{{ tab.href }}" class="{{ tab.cls }}" aria-current="{{ tab.current }}" onClick="{{ tab.pick }}">
+<dc-import name="ui-icon" icon="{{ tab.icon }}" size="24" hint-size="24px,24px"></dc-import>
+<span class="t-small">{{ tab.label }}</span>
+</a>
+</sc-for>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"items":{"editor":null},"selected":{"editor":"text","default":"timer"},"state":{"editor":"enum","options":["hover","focus"]},"stateItem":{"editor":"int","default":0},"onSelect":{"editor":null},"$preview":{"width":390,"height":72}}'>
+class Component extends DCLogic {
+renderVals() {
+const p = this.props;
+const items = p.items ?? [{ id: 'timer', label: 'Timer', icon: 'timer', href: 'Main.dc.html' }, { id: 'history', label: 'History', icon: 'history', href: 'History.dc.html' }];
+const selected = p.selected ?? 'timer';
+return { tabs: items.map((it, i) => ({ ...it, current: it.id === selected ? 'page' : 'false', cls: 'k-tab' + (it.id === selected ? ' is-selected' : '') + (p.state && Number(p.stateItem ?? 0) === i ? ' is-' + p.state : ''), pick: () => p.onSelect?.(it.id) })) };
+}
+}
+</script>
+</body>
+</html>

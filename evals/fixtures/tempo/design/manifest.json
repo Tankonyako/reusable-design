@@ -1,0 +1,395 @@
+{
+  "v": 1,
+  "types": {
+    "design": "00000000-0000-4000-8000-000000000001",
+    "designSystem": "00000000-0000-4000-8000-000000000002"
+  },
+  "canvas": {
+    "slug": "00000000-0000-4000-8000-000000000000",
+    "url": "https://claude.ai/artifact/example",
+    "title": "Tempo",
+    "version": null
+  },
+  "root": ".design/canvas",
+  "scope": "single",
+  "kitScope": "canvas",
+  "kitPlacement": "own-page",
+  "states": "both",
+  "platform": "phone",
+  "pages": [
+    {
+      "id": "kit",
+      "name": "UI kit",
+      "role": "kit",
+      "kit": "main"
+    },
+    {
+      "id": "app",
+      "name": "Tempo",
+      "role": "screens",
+      "kit": "main"
+    }
+  ],
+  "kits": {
+    "main": {
+      "prefix": "ui-",
+      "page": "kit",
+      "storage": "per-component",
+      "categories": [
+        {
+          "id": "foundations",
+          "name": "Foundations",
+          "frame": "ui-cat-foundations.dc.html"
+        },
+        {
+          "id": "controls",
+          "name": "Controls",
+          "frame": "ui-cat-controls.dc.html"
+        },
+        {
+          "id": "content",
+          "name": "Content",
+          "frame": "ui-cat-content.dc.html"
+        },
+        {
+          "id": "feedback",
+          "name": "Feedback",
+          "frame": "ui-cat-feedback.dc.html"
+        },
+        {
+          "id": "timer",
+          "name": "Timer",
+          "frame": "ui-cat-timer.dc.html"
+        },
+        {
+          "id": "navigation",
+          "name": "Navigation",
+          "frame": "ui-cat-navigation.dc.html"
+        }
+      ],
+      "tokens": {
+        "source": "artifact",
+        "artifact": {
+          "slug": "00000000-0000-4000-8000-000000000009",
+          "url": "https://claude.ai/artifact/example-system"
+        },
+        "folder": "tempo",
+        "json": "ds/tempo/tokens.json",
+        "css": "ds/tempo/tokens.css"
+      },
+      "textStyles": [
+        "t-figure",
+        "t-display",
+        "t-h1",
+        "t-h2",
+        "t-h3",
+        "t-body",
+        "t-small",
+        "t-label"
+      ],
+      "surfaces": [
+        "k-card",
+        "k-panel"
+      ],
+      "components": {
+        "ui-icon": {
+          "category": "foundations",
+          "props": {
+            "icon": [
+              "play",
+              "pause",
+              "reset",
+              "timer",
+              "history",
+              "check",
+              "plus",
+              "close",
+              "flame",
+              "info",
+              "alert",
+              "chevron"
+            ],
+            "size": "number"
+          },
+          "box": "24px,24px",
+          "usedBy": [
+            "ui-alert.dc.html",
+            "ui-button.dc.html",
+            "ui-empty-state.dc.html",
+            "ui-list-row.dc.html",
+            "ui-select.dc.html",
+            "ui-tab-bar.dc.html"
+          ]
+        },
+        "ui-button": {
+          "category": "controls",
+          "props": {
+            "variant": [
+              "primary",
+              "secondary",
+              "ghost"
+            ],
+            "size": [
+              "md",
+              "sm",
+              "lg"
+            ],
+            "label": "text",
+            "icon": "text",
+            "iconOnly": "boolean",
+            "full": "boolean",
+            "disabled": "boolean",
+            "asLink": "boolean",
+            "state": [
+              "hover",
+              "active",
+              "focus",
+              "disabled"
+            ],
+            "onClick": "function"
+          },
+          "box": "auto,44px",
+          "usedBy": [
+            "History.dc.html",
+            "Main.dc.html",
+            "ui-dialog.dc.html",
+            "ui-empty-state.dc.html"
+          ]
+        },
+        "ui-text-field": {
+          "category": "controls",
+          "props": {
+            "label": "text",
+            "value": "text",
+            "placeholder": "text",
+            "hint": "text",
+            "disabled": "boolean",
+            "state": [
+              "hover",
+              "focus",
+              "error",
+              "disabled"
+            ],
+            "onChange": "function"
+          },
+          "box": "100%,84px",
+          "usedBy": [
+            "Main.dc.html"
+          ]
+        },
+        "ui-checkbox": {
+          "category": "controls",
+          "props": {
+            "label": "text",
+            "checked": "boolean",
+            "disabled": "boolean",
+            "state": [
+              "hover",
+              "focus",
+              "disabled"
+            ],
+            "onChange": "function"
+          },
+          "box": "100%,44px",
+          "usedBy": []
+        },
+        "ui-select": {
+          "category": "controls",
+          "props": {
+            "label": "text",
+            "value": "text",
+            "options": "object",
+            "state": [
+              "hover",
+              "focus",
+              "open",
+              "disabled"
+            ],
+            "disabled": "boolean",
+            "onChange": "function"
+          },
+          "box": "100%,84px",
+          "usedBy": []
+        },
+        "ui-list-row": {
+          "category": "content",
+          "props": {
+            "title": "text",
+            "meta": "text",
+            "value": "text",
+            "icon": "text",
+            "divider": "boolean"
+          },
+          "box": "100%,56px",
+          "usedBy": [
+            "History.dc.html",
+            "Main.dc.html"
+          ]
+        },
+        "ui-stat": {
+          "category": "content",
+          "props": {
+            "label": "text",
+            "value": "text",
+            "caption": "text"
+          },
+          "box": "100%,92px",
+          "usedBy": [
+            "History.dc.html"
+          ]
+        },
+        "ui-avatar": {
+          "category": "content",
+          "props": {
+            "initials": "text",
+            "size": [
+              "sm",
+              "md"
+            ]
+          },
+          "box": "44px,44px",
+          "usedBy": []
+        },
+        "ui-alert": {
+          "category": "feedback",
+          "props": {
+            "tone": [
+              "info",
+              "success",
+              "warning",
+              "danger"
+            ],
+            "title": "text",
+            "body": "text",
+            "dismissible": "boolean",
+            "state": [
+              "hover",
+              "focus"
+            ],
+            "onDismiss": "function"
+          },
+          "box": "100%,76px",
+          "usedBy": []
+        },
+        "ui-empty-state": {
+          "category": "feedback",
+          "props": {
+            "icon": "text",
+            "title": "text",
+            "body": "text",
+            "actionLabel": "text",
+            "actionHref": "text"
+          },
+          "box": "100%,280px",
+          "usedBy": [
+            "History.dc.html"
+          ]
+        },
+        "ui-dialog": {
+          "category": "feedback",
+          "props": {
+            "title": "text",
+            "body": "text",
+            "confirmLabel": "text",
+            "cancelLabel": "text",
+            "scrim": "boolean",
+            "onConfirm": "function",
+            "onCancel": "function"
+          },
+          "box": "390px,300px",
+          "usedBy": []
+        },
+        "ui-timer-ring": {
+          "category": "timer",
+          "props": {
+            "time": "text",
+            "fraction": "number",
+            "status": [
+              "idle",
+              "running",
+              "paused"
+            ],
+            "caption": "text"
+          },
+          "box": "264px,264px",
+          "usedBy": [
+            "Main.dc.html"
+          ]
+        },
+        "ui-tab-bar": {
+          "category": "navigation",
+          "props": {
+            "items": "object",
+            "selected": "text",
+            "state": [
+              "hover",
+              "focus"
+            ],
+            "stateItem": "number",
+            "onSelect": "function"
+          },
+          "box": "100%,72px",
+          "usedBy": [
+            "History.dc.html",
+            "Main.dc.html"
+          ]
+        }
+      }
+    }
+  },
+  "screens": {
+    "Main.dc.html": {
+      "page": "app",
+      "flow": "Focus",
+      "interactive": true,
+      "states": [
+        "idle",
+        "running",
+        "paused"
+      ],
+      "frames": [
+        "Main--running.dc.html",
+        "Main--paused.dc.html"
+      ]
+    },
+    "History.dc.html": {
+      "page": "app",
+      "flow": "Focus",
+      "interactive": true,
+      "states": [
+        "populated",
+        "empty"
+      ],
+      "frames": [
+        "History--empty.dc.html"
+      ]
+    }
+  },
+  "assets": {},
+  "decisions": [
+    {
+      "at": "2026-12-12",
+      "text": "Look: graphite dark ground, warm orange accent, Manrope. One theme (dark) only; the brief names no light theme."
+    },
+    {
+      "at": "2026-12-12",
+      "text": "Manrope loads through a Google Fonts css2 link in every artboard helmet; tokens.css carries only the family stack."
+    },
+    {
+      "at": "2026-12-12",
+      "text": "Design System cover derivation (the user rules forbid an in-file comment, so it lives here): blocks = accent 224x224, ink 112x112, line-strong 112x96, surface-2 112x224 bleeding off the right edge, corners radius-lg; arrangement = one tall accent slab with three satellites right of x=480; pattern = concentric rings cut from the accent slab in the ground colour, chosen because the timer ring is the brand motif; steps = space-4/space-6/space-8 multiples, radii radius-lg."
+    },
+    {
+      "at": "2026-12-12",
+      "text": "No ui-logo: Tempo has no supplied mark and generated images are off; the name is set in type."
+    },
+    {
+      "at": "2026-12-12",
+      "text": "Sample data (sessions, totals) is believable placeholder content for the focus-timer screens, not real user data."
+    },
+    {
+      "at": "2026-12-12",
+      "text": "Permissions step had no answer, so no rules were written to .claude/settings.json."
+    }
+  ]
+}

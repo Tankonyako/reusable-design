@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Avatar</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/tempo/tokens.css">
+<link rel="stylesheet" href="ds/tempo/kit.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+</helmet>
+<span class="k-avatar t-label" style="width: {{ px }}; height: {{ px }}">{{ initials }}</span>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"initials":{"editor":"text","default":"AK"},"size":{"editor":"enum","options":["sm","md"],"default":"md"},"$preview":{"width":64,"height":64}}'>
+class Component extends DCLogic {
+renderVals() {
+return { initials: this.props.initials ?? 'AK', px: (this.props.size ?? 'md') === 'sm' ? '32px' : '44px' };
+}
+}
+</script>
+</body>
+</html>

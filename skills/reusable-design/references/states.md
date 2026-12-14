@@ -45,6 +45,17 @@ For each component: a row per variant, a column per state (full-width components
 A screen keeps its data and view in its own logic. A `view` prop (enum, e.g. `populated`, `empty`, `loading`, `error`) forces a state, and `this.props.view ?? this.state.view ?? 'populated'` is what it renders. Each state's markup sits in its own `<sc-if>`.
 
 - `interactive`, `both`: the screen's `boards` entry has `"is_interactive": true`. Handlers change the screen's `this.state` (a tab click filters the table, "Clear filters" goes from empty back to populated). Navigation between screens is `<a href="other.dc.html">`, styled as the kit's link or button look (`<a>` wrapping a `dc-import` of `ui-button` with `as-link="{{ yes }}"` that renders a span, so the click reaches the `<a>`).
+
+## Links between screens (every screen set, whatever `states` is)
+
+Screens are joined so Play works as a clickable prototype: open Home, click "See pricing", land on Pricing.
+
+- Every nav item, CTA, card and row whose target screen exists on the canvas is an `<a href="<target>.dc.html">`. Targets not built yet keep `href="#"` and are listed in the hand-over; never invent a file name.
+- The kit's nav bar, tabs, breadcrumb and side menu take an `items` prop with `href` per item, and the screen passes the real files. The current screen's item is marked with `current`.
+- A link to a page section is `href="#id"`.
+- Every screen with a link or a handler gets `"is_interactive": true` in `canvas.json` (`kit-layout.mjs` sets it on screens that have one), so it shows the Play button.
+- A flow whose steps share data (cart → checkout → confirmation keeping the items) is one artboard with a `step` in its state (`format.md`, Links between artboards), not one artboard per step.
+- Breakpoint wrappers link the same way: a phone frame's links point at the other screens' phone frames when they exist (`pricing.mobile.dc.html`), else at the screen.
 - `frames`, `both`: one extra artboard per important state, named `<screen>--<state>.dc.html` (`app-dashboard--empty.dc.html`). It contains **only** `<dc-import name="app-dashboard" view="empty" hint-size="100%,900px"></dc-import>` inside a fluid root, never a copy of the screen. Its `boards` entry has a `title` ("Dashboard: empty") and sits right of the main screen, 80 px apart, on the same page.
 
 Which states count as important: empty (first use), loading, error, and one edge case the content invites (a long name, zero results, an overdue item). A landing page usually needs none; a dashboard needs at least empty and loading.

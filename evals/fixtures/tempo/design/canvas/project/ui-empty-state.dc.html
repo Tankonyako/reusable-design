@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Empty state</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/tempo/tokens.css">
+<link rel="stylesheet" href="ds/tempo/kit.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+</helmet>
+<div class="k-empty">
+<span class="k-empty__well"><dc-import name="ui-icon" icon="{{ icon }}" size="28" hint-size="28px,28px"></dc-import></span>
+<h2 class="t-h3" style="margin: 0">{{ title }}</h2>
+<p class="t-small k-muted" style="margin: 0">{{ body }}</p>
+<sc-if value="{{ hasAction }}" hint-placeholder-val="{{ false }}"><a href="{{ actionHref }}" style="text-decoration: none"><dc-import name="ui-button" label="{{ actionLabel }}" as-link="{{ yes }}" hint-size="auto,44px"></dc-import></a></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"icon":{"editor":"text","default":"history"},"title":{"editor":"text","default":"No sessions yet"},"body":{"editor":"text","default":"Finished focus sessions show up here, grouped by day."},"actionLabel":{"editor":"text","default":"Start a session"},"actionHref":{"editor":"text","default":"Main.dc.html"},"$preview":{"width":358,"height":280}}'>
+class Component extends DCLogic {
+renderVals() {
+const p = this.props;
+const actionLabel = p.actionLabel ?? 'Start a session';
+return { icon: p.icon ?? 'history', title: p.title ?? 'No sessions yet', body: p.body ?? 'Finished focus sessions show up here, grouped by day.', actionLabel, hasAction: actionLabel !== '', actionHref: p.actionHref ?? 'Main.dc.html', yes: true };
+}
+}
+</script>
+</body>
+</html>

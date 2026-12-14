@@ -42,9 +42,25 @@ It renders the local copy the way the canvas does: a local server serves `<root>
 - `noScriptErrors` false: a `renderVals()` threw or a `dc-import` names a missing file; the canvas breaks the same way.
 - No Chrome on the machine: use the screenshot fallback in `visual-check.md` (this folder) and say so.
 
-## 4. Look at the evidence
+## 3b. Themes and longer copy (full checks, final polish)
 
-Open the screenshots. A passing step on a blank or broken picture is a failure. Look for what the numbers cannot see: a header wrapping into rows at phone width, a display heading over 5 lines, stretched or badly cropped images, same-looking cards in a row, a hero with nothing to look at (`anti-slop.md`). For each interactive kit component confirm by reading: a visible focus outline of `var(--focus-ring)` passing 3:1, disabled looks disabled, errors named in text.
+- **Every theme**: when `tokens.json` has more than one colour theme, run `render-check.mjs <project> --theme <id>` for each theme after the first; it sets `data-theme` on the page, so the dark theme is really rendered. Look at its screenshots too.
+- **Longer copy**: `render-check.mjs <project> --stretch 1.35` lengthens every text by about a third, as a translation (Ukrainian, German) does, and measures again. Text that clips or overflows there gets room now (wrap, `min-width: 0`, no fixed widths on text boxes), not when the translation lands.
+- **Kit upkeep**: `node <plugin>/scripts/kit-usage.mjs <project>` lists kit components no screen uses and tokens and text styles nothing references. Report them; remove one only when the user agrees (a component may be waiting for a screen not built yet).
+
+## 4. Look at the evidence (required)
+
+The scripts measure boxes; they cannot see a bad picture. Open with Read, at least: every screen at its own width and at phone width when it has one, every state frame once, and each kit category frame after a kit change. A passing step on a blank or broken picture is a failure.
+
+For each screenshot opened, answer these and write the answers into `NOTES.md` (Looked at): the list is the check, so a screen with no answers was not looked at.
+
+1. **Images**: is any photo used twice on one page, or a photo that shows nothing (an empty sheet, a blank desk, generic stock unrelated to the copy)? Is anything stretched or cropped through a face or the product? (`image-repeat` in the lint finds repeats in one file; across a page's imported sections only your eye does.)
+2. **Type**: a font from another role inside running text (a mono font for dates in a sentence, a display face in body copy), a display heading over 5 lines, widows in headlines, text over a busy image without a scrim.
+3. **Rhythm**: three or more sections in a row with the same layout, a row of identical cards, a hero with nothing to look at, empty ground at the bottom, sections that crowd each other (`anti-slop.md`).
+4. **Phone width**: header wrapping into rows, buttons squeezed into a column of one-word lines, horizontal scroll, tap targets that look under 44 px.
+5. **Components**: a visible focus outline of `var(--focus-ring)` passing 3:1, disabled looks disabled, errors named in text, every state frame visibly different from the base screen.
+
+Each "yes" is a finding: fix it in step 5 (an image problem means a new or different image, which is a cost: say so) or list it as not done.
 
 ## 5. Fix
 

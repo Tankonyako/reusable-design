@@ -54,13 +54,15 @@ const OPENAI_SIZES = {
 
 const usage = `usage:
   gen-image.mjs --prompt "<text>" --out <file-stem> [--provider openai|gemini|nano-banana] [--tier draft|standard]
-                [--aspect 1:1|3:2|2:3|16:9|9:16|4:5|5:4|4:3|3:4|21:9] [--transparent] [--cut] [--model <id|alias>] [--format webp|png|jpeg] [--dry]
+                [--aspect 1:1|3:2|2:3|16:9|9:16|4:5|5:4|4:3|3:4|21:9] [--transparent] [--cut] [--model <id|alias>] [--format webp|png|jpeg] [--raw] [--dry]
   gen-image.mjs ... --final [--tier max]            final polish the user asked for: high by default, max when named
-  gen-image.mjs --batch <jobs.json> [--final] [--dry] jobs.json: [{"prompt","out","aspect?","tier?","provider?","model?","transparent?","cut?"}]
+  gen-image.mjs --batch <jobs.json> [--final] [--raw] [--dry]
+                jobs.json: [{"prompt","out","aspect?","tier?","provider?","model?","transparent?","cut?","raw?"}]
   gen-image.mjs --remove-bg <file>... [--bg-provider local|openai|photoroom|fal] [--dry]
   gen-image.mjs --cost [--since today|<ISO date>] [--json]
   gen-image.mjs --models [--json]
-Config: <project>/.design/image-gen.json  {"provider","tier","envFile","outDir","tiers","prices","removeBg"}`;
+Config: <project>/.design/image-gen.json  {"provider","tier","envFile","outDir","tiers","prices","removeBg","direction"}
+  "direction" is appended to every generation prompt as "Art direction: …"; --raw or a job's "raw": true skips it`;
 
 const readArgs = () =>
 {
@@ -84,6 +86,7 @@ const readArgs = () =>
                 out: { type: 'string' },
                 prompt: { type: 'string' },
                 provider: { type: 'string' },
+                raw: { type: 'boolean' },
                 'remove-bg': { type: 'boolean' },
                 since: { type: 'string' },
                 tier: { type: 'string' },
@@ -127,6 +130,7 @@ const config = existsSync(configPath) ? JSON.parse(readFileSync(configPath, 'utf
 const outDir = resolve(project, config.outDir ?? '.design/assets');
 const logPath = join(outDir, 'images.json');
 const prices = { ...PRICES, ...(config.prices ?? {}) };
+const direction = typeof config.direction === 'string' && config.direction.trim() ? config.direction.trim() : null;
 const usd = (n) => (n == null ? '?' : `$${n < 0.1 ? n.toFixed(4) : n.toFixed(2)}`);
 
 const expandHome = (p) => (p.startsWith('~/') ? join(homedir(), p.slice(2)) : p);
@@ -258,7 +262,8 @@ const resolveJob = (job, final) =>
         throw new Error('each job needs prompt and out');
     }
     const { quality: _quality, imageSize: _imageSize, ...own } = job;
-    const resolved = { ...own, provider, tier, aspect, transparent, format, ...base };
+    const directed = direction && job.raw !== true && !opts.raw ? direction : null;
+    const resolved = { ...own, provider, tier, aspect, transparent, format, ...base, direction: directed };
     const listed = prices[resolved.model]?.perImage;
     const price = listed?.[sizeKey(resolved)] ?? listed?.default;
     if (!final && price != null && price > DESIGN_CEILING_USD)
@@ -269,11 +274,13 @@ const resolveJob = (job, final) =>
     return resolved;
 };
 
+const promptOf = (j) => (j.direction ? `${j.prompt}\n\nArt direction: ${j.direction}` : j.prompt);
+
 const callOpenAI = async (j, key) =>
 {
     const body = {
         model: j.model,
-        prompt: j.prompt,
+        prompt: promptOf(j),
         size: OPENAI_SIZES[j.aspect] ?? j.aspect,
         quality: j.quality ?? 'auto',
         output_format: j.format,
@@ -308,7 +315,7 @@ const callGemini = async (j, key) =>
         method: 'POST',
         headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-            contents: [{ parts: [{ text: j.prompt }] }],
+            contents: [{ parts: [{ text: promptOf(j) }] }],
             generationConfig: { responseModalities: ['IMAGE'], imageConfig },
         }),
     });
@@ -446,10 +453,11 @@ const generate = async (job, { dry, final }) =>
 {
     const j = resolveJob(job, final);
     const est = estimate(j);
-    const summary = `${j.out}: ${j.provider} ${j.model}${j.quality ? ` quality=${j.quality}` : ''}${j.imageSize ? ` size=${j.imageSize}` : ''} aspect=${j.aspect}${j.transparent ? ' transparent' : ''}${j.cut ? ' +cut' : ''}`;
+    const summary = `${j.out}: ${j.provider} ${j.model}${j.quality ? ` quality=${j.quality}` : ''}${j.imageSize ? ` size=${j.imageSize}` : ''} aspect=${j.aspect}${j.transparent ? ' transparent' : ''}${j.cut ? ' +cut' : ''}${j.direction ? ' +direction' : ''}`;
     if (dry)
     {
-        return { summary: `DRY ${summary}  est ${usd(est)}`, cost: est };
+        const directed = j.direction ? `\n  art direction: ${j.direction}` : '';
+        return { summary: `DRY ${summary}  est ${usd(est)}${directed}`, cost: est };
     }
     const key = needKey(j.provider);
     const res = j.provider === 'openai' ? await callOpenAI(j, key) : await callGemini(j, key);
@@ -458,7 +466,7 @@ const generate = async (job, { dry, final }) =>
     writeFileSync(file, res.bytes);
     const measured = costFromUsage(j, res.usage);
     const cost = measured ?? est;
-    appendLog({ op: 'generate', file, provider: j.provider, model: j.model, tier: j.tier, quality: j.quality, imageSize: j.imageSize, aspect: j.aspect, transparent: j.transparent, prompt: j.prompt, at: new Date().toISOString(), usage: res.usage, cost, costSource: measured != null ? 'usage' : est != null ? 'estimate' : 'unknown' });
+    appendLog({ op: 'generate', file, provider: j.provider, model: j.model, tier: j.tier, quality: j.quality, imageSize: j.imageSize, aspect: j.aspect, transparent: j.transparent, prompt: j.prompt, direction: j.direction ?? undefined, at: new Date().toISOString(), usage: res.usage, cost, costSource: measured != null ? 'usage' : est != null ? 'estimate' : 'unknown' });
     let line = `${summary} -> ${file} (${Math.round(res.bytes.length / 1024)} KB) ${usd(cost)}`;
     let total = cost;
     if (j.cut)
@@ -649,7 +657,7 @@ else
 {
     const jobs = opts.batch
         ? JSON.parse(readFileSync(resolve(opts.batch), 'utf8'))
-        : [{ prompt: opts.prompt, out: opts.out, provider: opts.provider, tier: opts.tier, aspect: opts.aspect, model: opts.model, format: opts.format, transparent: opts.transparent, cut: opts.cut, cutProvider: opts['bg-provider'] }];
+        : [{ prompt: opts.prompt, out: opts.out, provider: opts.provider, tier: opts.tier, aspect: opts.aspect, model: opts.model, format: opts.format, transparent: opts.transparent, cut: opts.cut, cutProvider: opts['bg-provider'], raw: opts.raw }];
     failed = await runAll(jobs, (job) => generate(job, { dry, final }));
 }
 process.exit(failed ? 1 : 0);

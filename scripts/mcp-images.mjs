@@ -68,6 +68,7 @@ const job = z.object({
     transparent: z.boolean().optional(),
     cut: z.boolean().optional().describe('remove the background after generating'),
     format: z.enum(['webp', 'png', 'jpeg']).optional(),
+    raw: z.boolean().optional().describe('send the prompt as written, without the project art direction'),
 }).strict();
 
 const server = new McpServer({ name: 'reusable-design-images', version: '0.2.0' });

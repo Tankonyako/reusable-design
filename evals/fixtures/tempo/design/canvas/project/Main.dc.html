@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Timer</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/tempo/tokens.css">
+<link rel="stylesheet" href="ds/tempo/kit.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+</helmet>
+<div style="box-sizing: border-box; width: 390px; height: 844px; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--font-sans)">
+<div style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-6) var(--space-4) 0">
+<h1 class="t-h2" style="margin: 0">Timer</h1>
+<dc-import name="ui-text-field" label="Session" value="Deep work" hint-size="100%,84px"></dc-import>
+<div style="display: flex; justify-content: center"><dc-import name="ui-timer-ring" time="{{ time }}" fraction="{{ fraction }}" status="{{ status }}" hint-size="264px,264px"></dc-import></div>
+<div style="display: flex; justify-content: center; align-items: center; gap: var(--space-4)">
+<dc-import name="ui-button" size="lg" label="{{ mainLabel }}" icon="{{ mainIcon }}" on-click="{{ toggle }}" hint-size="auto,64px"></dc-import>
+<dc-import name="ui-button" variant="secondary" size="lg" icon-only="{{ yes }}" icon="reset" label="Reset" on-click="{{ reset }}" hint-size="64px,64px"></dc-import>
+</div>
+<section style="display: flex; flex-direction: column; gap: var(--space-2)">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><h2 class="t-h3" style="margin: 0">Today</h2><span class="t-small" style="color: var(--ink-muted)">1h 40m focused</span></div>
+<div class="k-card">
+<sc-for list="{{ today }}" as="row" hint-placeholder-count="3"><dc-import name="ui-list-row" title="{{ row.title }}" meta="{{ row.meta }}" value="{{ row.value }}" divider="{{ row.divider }}" hint-size="100%,56px"></dc-import></sc-for>
+</div>
+</section>
+</div>
+<dc-import name="ui-tab-bar" selected="timer" hint-size="100%,72px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["idle","running","paused"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+componentWillUnmount() {
+this.stop();
+}
+stop() {
+if (this.timer) clearInterval(this.timer);
+this.timer = null;
+}
+renderVals() {
+const total = 1500;
+const forced = this.props.view;
+const s = this.state ?? {};
+const view = forced ?? s.view ?? 'idle';
+const fixed = { idle: 1500, running: 1122, paused: 728 };
+const left = forced ? fixed[forced] : (s.left ?? total);
+const mm = String(Math.floor(left / 60)).padStart(2, '0');
+const ss = String(left % 60).padStart(2, '0');
+const start = () => {
+this.stop();
+this.setState({ view: 'running', left: this.state?.left ?? total });
+this.timer = setInterval(() => {
+const next = (this.state?.left ?? total) - 1;
+if (next <= 0) { this.stop(); this.setState({ view: 'idle', left: total }); return; }
+this.setState({ left: next });
+}, 1000);
+};
+const pause = () => {
+this.stop();
+this.setState({ view: 'paused' });
+};
+return {
+yes: true,
+time: mm + ':' + ss,
+fraction: left / total,
+status: view,
+mainLabel: { idle: 'Start', running: 'Pause', paused: 'Resume' }[view],
+mainIcon: view === 'running' ? 'pause' : 'play',
+toggle: () => (view === 'running' ? pause() : start()),
+reset: () => { this.stop(); this.setState({ view: 'idle', left: total }); },
+today: [
+{ title: 'Deep work', meta: '09:00 to 09:25', value: '25 min', divider: true },
+{ title: 'Review pull requests', meta: '10:10 to 10:35', value: '25 min', divider: true },
+{ title: 'Writing', meta: '11:30 to 12:20', value: '50 min', divider: false }
+]
+};
+}
+}
+</script>
+</body>
+</html>

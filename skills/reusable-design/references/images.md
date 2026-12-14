@@ -12,7 +12,8 @@ When a design needs imagery that the user hasn't supplied and no open library ha
   "outDir": ".design/assets",
   "tiers": { "gemini": { "standard": { "model": "gemini-nano-banana-2.1", "imageSize": "1K" } } },
   "prices": { "gemini-3.1-flash-lite-image": { "imageOut": 30, "perImage": { "1K": 0.02 } } },
-  "removeBg": { "provider": "local", "model": "birefnet-general" }
+  "removeBg": { "provider": "local", "model": "birefnet-general" },
+  "direction": "soft morning light from the left, muted sage and cream palette, 50mm, shallow depth of field, matte finish"
 }
 ```
 
@@ -22,6 +23,7 @@ When a design needs imagery that the user hasn't supplied and no open library ha
 - `tiers`: any model for any tier, per provider. A new model the provider ships goes here; nothing in the script needs changing.
 - `prices`: USD per 1M tokens (`textIn`, `imageIn`, `imageOut`, `textOut`) and `perImage` estimates keyed by quality or size. Overrides and extends the built-in table. A model with no price still works; its cost shows as `?`.
 - `removeBg`: see "Background removal".
+- `direction`: the project's art direction, appended to every generation prompt as "Art direction: …" so all images share light, palette, lens and finish. A job with `"raw": true` (or `--raw`) skips it, for an image that must look different on purpose. Set it at setup from the look and the brand; `--dry` shows it applied.
 
 ## When the `images` tools are missing
 
@@ -106,7 +108,8 @@ After any run that generated or cut images, report the spend to the user in the 
 - Write every prompt from the design's look (`manifest.look` and `tokens.json`): its ground colour, light and mood, so the images sit on the page. Example: "dark slate ground, single warm key light from the left, shallow depth of field".
 - Name the aspect for the slot it fills: hero 16:9 or 21:9, cards 4:5 or 3:2, avatars 1:1.
 - Never ask for text, logos or UI inside an image. Those are type and components on the canvas.
-- One series (a menu, a product line) shares one prompt suffix, so the set is consistent.
+- `direction` carries what every image shares; the prompt says only what this image shows. Before the first batch, write `direction` from the look (time of day, light, palette taken from the tokens, lens, finish), and change it only with the user, since every later image follows it.
+- "More like this one": reuse that image's prompt and change only the subject.
 - For an image that will be cut out, ask for a plain light backdrop and soft even light.
 - No real people's likeness, no real brands' marks. Leave people out of food and product shots unless the user asks for them.
 

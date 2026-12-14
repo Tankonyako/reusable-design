@@ -2,3 +2,5 @@
 node_modules/
 .design/
 *.log
+
+evals/results/

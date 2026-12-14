@@ -1,7 +1,7 @@
 {
   "name": "reusable-design",
   "description": "Kit-first design on Claude Design canvases: a setup command, a reusable dc-import UI kit, token variables, external assets and per-project design memory.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "Tankonyako",
     "url": "https://github.com/Tankonyako"

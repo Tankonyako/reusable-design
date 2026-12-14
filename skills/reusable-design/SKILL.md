@@ -17,18 +17,22 @@ A canvas has **one source of truth per concern**: the UI kit owns every componen
 
 1. **Memory.** Read `.design/manifest.json` (project root). None? Run the `design-setup` skill (`/reusable-design:design-setup`), then come back here.
 2. **Type rules.** Once per session, read the Design type's instructions and `format.md` (`describe_type`; slug in `manifest.types.design`). They still apply; this skill adds to them.
-3. **Sync before any script or edit.** `get_artifact` the canvas. Its version equals `manifest.canvas.version` → the local copy is current; go on. Different (someone edited on the canvas, or another session published), or `manifest.canvas.version` missing or `null` (an older project, or a publish that never recorded it) → `list_files` and `node <plugin>/scripts/render-check.mjs <project> --hashes`, then `read_file` every `project/` file whose sha256 (first 8 characters) differs or is missing locally and write it over the local copy. `project/canvas.json` always comes fresh from the canvas, never from the local copy. Kit artboards on the canvas that the manifest lacks (or the reverse) mean hand edits: update the manifest, keep their edits. Then record the version in `manifest.canvas.version`. Never run `kit-layout.mjs` or `icons.mjs`, or publish, from an unsynced copy: it puts the user's canvas edits back.
+3. **Sync before any script or edit.** `get_artifact` the canvas. Its version equals `manifest.canvas.version` → the local copy is current; go on. Different (someone edited on the canvas, or another session published), or `manifest.canvas.version` missing or `null` (an older project, or a publish that never recorded it) → `list_files` and `node <plugin>/scripts/render-check.mjs <project> --hashes`, then `read_file` every `project/` file whose sha256 (first 8 characters) differs or is missing locally and write it over the local copy. `project/canvas.json` always comes fresh from the canvas, never from the local copy. Kit artboards on the canvas that the manifest lacks (or the reverse) mean hand edits: update the manifest, keep their edits. Then record the version in `manifest.canvas.version`. Once per session also `read_comments` on the canvas and mention new threads (`references/comments.md`); act on them only when asked. Never run `kit-layout.mjs` or `icons.mjs`, or publish, from an unsynced copy: it puts the user's canvas edits back.
 4. **Inventory before markup.** For the screen you are about to write, list every UI element and text level it needs. Map each one:
    - in the kit → `<dc-import name="ui-…">`
    - missing → **add it to the kit first** (`references/kit-components.md`): its file or `part`, its demo frame under the category label, a row in its category frame, the manifest entry. Then import it
    - a value with no token → add the token first (`references/tokens.md`)
    - a heading level with no text style → add the style first
-5. **Write the screen** from that map. Layout (flex or grid wrappers, sections) is screen markup; everything inside comes from the kit. Then add its states as `manifest.states` says (`references/states.md`): interactivity, state frames, or both.
+5. **Write the screen** from that map. Layout (flex or grid wrappers, sections) is screen markup; everything inside comes from the kit. Link it to the screens that exist (`references/states.md`, Links between screens), then add its states as `manifest.states` says: interactivity, state frames, or both.
 6. **Lint, publish, remember, once per task.** Write every file of the task locally first. Then run `kit-layout.mjs` once, `node <plugin>/scripts/lint-canvas.mjs <root>/project` once (the publish hook runs it too and blocks on errors), and publish every changed file in one `publish_files` call. Never publish file by file. Then update the manifest: components, tokens, assets, `usedBy`, decisions, `canvas.version`.
 7. **Check by the size of the task.**
    - **Small change** (copy, a token, a variant, moving frames, fixing a lint error): the publish lint is the whole check. No render check.
    - **A finished complex task** (a new screen or screen set, a new kit category, breakpoint frames, a restyle): one `node <plugin>/scripts/render-check.mjs <project> --only <changed files>` at the end, never after each file.
    - **The full `design-check` skill** (every screen at every breakpoint, a11y, evidence): after the first build of a screen set, and when the user asks for checks, review or final polish (`/reusable-design:design-check`).
+
+## Hand-off to code
+
+After the first screen set is built and checked, and whenever the user asks for a hand-off, write `.design/HANDOFF.md` in the project from `templates/HANDOFF.md`, filling in the product, canvas link and token folder. It is a short brief for whoever builds the real app; keep it current when screens are added.
 
 ## Big builds in parallel
 

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Button</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/tempo/tokens.css">
+<link rel="stylesheet" href="ds/tempo/kit.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+</helmet>
+<span style="display: inline-flex; width: {{ rootWidth }}">
+<sc-if value="{{ isLink }}" hint-placeholder-val="{{ false }}"><span class="{{ cls }}"><sc-if value="{{ hasIcon }}" hint-placeholder-val="{{ false }}"><dc-import name="ui-icon" icon="{{ icon }}" size="20" hint-size="20px,20px"></dc-import></sc-if><sc-if value="{{ hasLabel }}" hint-placeholder-val="{{ false }}"><span class="t-label">{{ label }}</span></sc-if></span></sc-if>
+<sc-if value="{{ isButton }}" hint-placeholder-val="{{ false }}"><button type="button" class="{{ cls }}" disabled="{{ disabled }}" aria-label="{{ label }}" onClick="{{ click }}"><sc-if value="{{ hasIcon }}" hint-placeholder-val="{{ false }}"><dc-import name="ui-icon" icon="{{ icon }}" size="20" hint-size="20px,20px"></dc-import></sc-if><sc-if value="{{ hasLabel }}" hint-placeholder-val="{{ false }}"><span class="t-label">{{ label }}</span></sc-if></button></sc-if>
+</span>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"variant":{"editor":"enum","options":["primary","secondary","ghost"],"default":"primary"},"size":{"editor":"enum","options":["md","sm","lg"],"default":"md"},"label":{"editor":"text","default":"Button"},"icon":{"editor":"text","default":""},"iconOnly":{"editor":"boolean","default":false},"full":{"editor":"boolean","default":false},"disabled":{"editor":"boolean","default":false},"asLink":{"editor":"boolean","default":false},"state":{"editor":"enum","options":["hover","active","focus","disabled"]},"onClick":{"editor":null},"$preview":{"width":160,"height":44}}'>
+class Component extends DCLogic {
+renderVals() {
+const p = this.props;
+const iconOnly = p.iconOnly === true;
+const full = p.full === true;
+const disabled = p.disabled === true;
+const cls = ['k-btn', 'k-btn--' + (p.variant ?? 'primary'), 'k-btn--' + (p.size ?? 'md'), iconOnly ? 'k-btn--icon' : '', full ? 'k-btn--full' : '', disabled ? 'is-disabled' : (p.state ? 'is-' + p.state : '')].filter(Boolean).join(' ');
+const icon = p.icon ?? '';
+return { cls, label: p.label ?? 'Button', icon, hasIcon: icon !== '', hasLabel: !iconOnly, isLink: p.asLink === true, isButton: p.asLink !== true, disabled, rootWidth: full ? '100%' : 'auto', click: () => p.onClick?.() };
+}
+}
+</script>
+</body>
+</html>

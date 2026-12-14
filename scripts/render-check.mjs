@@ -29,6 +29,7 @@ const RENDER_SCALE = 2;
 const DIFF_CHANNEL_THRESHOLD = 48;
 const DIFF_FAIL_RATIO = 0.01;
 const DIFF_MIN_PIXELS = 400;
+const MAX_STRETCH = 3;
 
 const usage = `usage: render-check.mjs <project>... [options]
 
@@ -40,7 +41,10 @@ at the page's breakpoints, and writes screenshots, meta.json and report.md to .d
   --compare dir     pixel-compare each screenshot with the same-named one in dir
   --hashes          print sha256 prefixes of the local project files (for sync) and exit
   --no-shots        measure only, no screenshots
-  --theme name      evidence subfolder (default render)
+  --theme id        evidence subfolder (default render); when id is a colour theme in tokens.json other than the first,
+                    the page also renders with data-theme="<id>" on its <html>
+  --stretch factor  pseudo-localisation: lengthen every visible text to about factor x its length (e.g. 1.35) before
+                    measuring, to find labels that overflow when translated; evidence subfolder stretch unless --theme
   --date name       evidence folder name (default today, dd-mm-yy)
   --help            this text`;
 const readArgs = () =>
@@ -57,6 +61,7 @@ const readArgs = () =>
                 help: { type: 'boolean' },
                 'no-shots': { type: 'boolean' },
                 only: { type: 'string' },
+                stretch: { type: 'string' },
                 theme: { type: 'string' },
             },
         });
@@ -72,6 +77,17 @@ if (opts.help)
 {
     console.log(usage);
     process.exit(0);
+}
+const stretchFactor = opts.stretch === undefined ? null : Number(opts.stretch);
+if (stretchFactor !== null && !(stretchFactor > 1 && stretchFactor <= MAX_STRETCH))
+{
+    console.error(`--stretch needs a factor above 1 and up to ${MAX_STRETCH} (e.g. 1.35)\n\n${usage}`);
+    process.exit(2);
+}
+if (stretchFactor !== null && opts['fix-heights'])
+{
+    console.error('--fix-heights would write the stretched heights into canvas.json: run it without --stretch');
+    process.exit(2);
 }
 const pad = (n) => String(n).padStart(2, '0');
 const today = (d = new Date()) => `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${pad(d.getFullYear() % 100)}`;
@@ -387,6 +403,83 @@ async function waitForBoard(page, title, checkTargets, timeoutMs)
     return last;
 }
 
+const PREPARE = String.raw`(async (theme, factor) =>
+{
+    const frame = document.getElementById('board');
+    const win = frame?.contentWindow;
+    const doc = frame?.contentDocument;
+    if (!doc?.body)
+    {
+        return false;
+    }
+    if (theme)
+    {
+        doc.documentElement.setAttribute('data-theme', theme);
+    }
+    if (factor > 1)
+    {
+        win.__stretched ??= new WeakSet();
+        const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+        const nodes = [];
+        for (let node = walker.nextNode(); node; node = walker.nextNode())
+        {
+            nodes.push(node);
+        }
+        for (const node of nodes)
+        {
+            const parent = node.parentElement;
+            if (win.__stretched.has(node) || !parent || parent.closest('script, style, noscript, textarea, title'))
+            {
+                continue;
+            }
+            const [, lead, core, trail] = /^(\s*)([\s\S]*?)(\s*)$/.exec(node.nodeValue);
+            const letters = core.match(/\p{L}/gu);
+            const extra = Math.round(core.length * (factor - 1));
+            const hidden = !parent.getClientRects().length || win.getComputedStyle(parent).visibility === 'hidden';
+            if (!letters || extra < 1 || hidden)
+            {
+                continue;
+            }
+            const words = core.split(/\s+/).length;
+            const step = words > 1 ? Math.max(2, Math.round(letters.length / words)) + 1 : 0;
+            let filler = '';
+            let next = 0;
+            for (let i = 0; i < extra; i++)
+            {
+                filler += step && i % step === 0 ? ' ' : letters[next++ % letters.length];
+            }
+            node.nodeValue = lead + core + filler.replace(/\s$/, letters[0]) + trail;
+            win.__stretched.add(node);
+        }
+    }
+    await new Promise((resolve) => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+    return true;
+})`;
+
+function colourThemes(project)
+{
+    const { projectDir, manifest, canvasRoot } = project;
+    const dsDir = path.join(canvasRoot, 'ds');
+    const candidates = [
+        ...Object.values(manifest.kits ?? {}).map((kit) => kit?.tokens?.json && path.join(canvasRoot, kit.tokens.json)),
+        path.join(projectDir, '.design', 'system', 'project', 'tokens.json'),
+        ...(fs.existsSync(dsDir) ? fs.readdirSync(dsDir).map((name) => path.join(dsDir, name, 'tokens.json')) : []),
+    ];
+    const file = candidates.find((candidate) => candidate && fs.existsSync(candidate));
+    if (!file)
+    {
+        return [];
+    }
+    try
+    {
+        return (JSON.parse(fs.readFileSync(file, 'utf8')).color?.themes ?? []).map((theme) => theme.id).filter(Boolean);
+    }
+    catch
+    {
+        return [];
+    }
+}
+
 function newStep(id, title)
 {
     return { id, title, status: 'pass', checks: {}, warnings: [], notes: [], shots: [] };
@@ -410,7 +503,7 @@ function loadProject(dir)
     return { ok: true, projectDir: found.projectDir, manifest, canvasRoot, index };
 }
 
-function judge(rec, m, board, size, fill)
+function judge(rec, m, board, size, fill, stretched)
 {
     const frameW = clampFrame(board.w);
     const frameH = clampFrame(board.h);
@@ -426,18 +519,25 @@ function judge(rec, m, board, size, fill)
     {
         rec.warnings.push(`canvas.json sets ${board.w}x${board.h}; the canvas clamps frames to ${FRAME_MIN_PX}-${FRAME_MAX_PX} and shows ${frameW}x${frameH}`);
     }
-    if (size.own && size.split && !size.split.last)
+    const shownHeight = (size.split?.offset ?? 0) + frameH;
+    if (stretched)
+    {
+        if (size.own && !(size.split && !size.split.last) && m.contentHeight > shownHeight + 1)
+        {
+            rec.warnings.push(`stretched text makes the content ${m.contentHeight}px tall; the frame shows ${shownHeight}px`);
+        }
+    }
+    else if (size.own && size.split && !size.split.last)
     {
         rec.checks.frameShowsAllContent = true;
         rec.notes.push(`continues in ${size.split.next}`);
     }
     else if (size.own && size.split)
     {
-        const shown = size.split.offset + frameH;
-        rec.checks.frameShowsAllContent = m.contentHeight <= shown + 1;
+        rec.checks.frameShowsAllContent = m.contentHeight <= shownHeight + 1;
         if (!rec.checks.frameShowsAllContent)
         {
-            rec.notes.push(`content is ${m.contentHeight}px tall; this last part shows up to ${shown}px: raise h to ${m.contentHeight - size.split.offset}`);
+            rec.notes.push(`content is ${m.contentHeight}px tall; this last part shows up to ${shownHeight}px: raise h to ${m.contentHeight - size.split.offset}`);
             rec.fitHeight = m.contentHeight - size.split.offset;
         }
     }
@@ -496,7 +596,8 @@ const SET_FRAME_HEIGHT = (height) => `(() =>
 
 async function boardStep(ctx, id, file, board, size, title)
 {
-    const { page, origin, manifest, outDir, takeShots } = ctx;
+    const { page, origin, manifest, outDir, takeShots, dataTheme, stretch } = ctx;
+    const prepare = dataTheme || stretch ? `${PREPARE}(${JSON.stringify(dataTheme)}, ${stretch ?? 0})` : null;
     const rec = newStep(id, `${file} @${size.width}${size.own ? '' : ' (breakpoint)'}`);
     const fill = board.expand === 'fill';
     const mobile = fill && size.width <= MOBILE_MAX_WIDTH;
@@ -512,6 +613,11 @@ async function boardStep(ctx, id, file, board, size, title)
     {
         throw new Error('artboard did not render' + (title ? ` (title "${title}")` : ''));
     }
+    if (prepare)
+    {
+        await evaluate(page, prepare);
+        m = await waitForBoard(page, title, checkTargets, BOARD_LOAD_MS) ?? m;
+    }
     if (fill)
     {
         const height = size.own
@@ -519,6 +625,10 @@ async function boardStep(ctx, id, file, board, size, title)
             : Math.min(Math.max(m.contentHeight, DEFAULT_HEIGHT), MAX_SHOT_HEIGHT);
         await setViewport(page, { width, height, mobile, scale: RENDER_SCALE });
         await evaluate(page, SET_FRAME_HEIGHT(height));
+        if (prepare)
+        {
+            await evaluate(page, prepare);
+        }
         m = await waitForBoard(page, title, checkTargets, BOARD_LOAD_MS) ?? m;
     }
     if (m.brokenImages.length)
@@ -526,7 +636,7 @@ async function boardStep(ctx, id, file, board, size, title)
         await sleep(IMAGE_RETRY_MS);
         m = await waitForBoard(page, title, checkTargets, BOARD_LOAD_MS) ?? m;
     }
-    judge(rec, m, board, size, fill);
+    judge(rec, m, board, size, fill, Boolean(stretch));
     const problems = [...new Set(page.problems)];
     rec.checks.noScriptErrors = problems.length === 0;
     if (problems.length)
@@ -704,7 +814,9 @@ function writeReport(meta, outDir)
         `# ${meta.theme} (${meta.date})`,
         '',
         `${meta.summary.passed}/${meta.summary.steps} steps passed, ${meta.summary.warnings} warnings. `
-            + `Rendered locally from ${meta.source}.${meta.against ? ` Compared with ${meta.against}.` : ''}`,
+            + `Rendered locally from ${meta.source}.${meta.against ? ` Compared with ${meta.against}.` : ''}`
+            + (meta.dataTheme ? ` Theme: data-theme="${meta.dataTheme}".` : '')
+            + (meta.stretch ? ` Text stretched to ${meta.stretch}x its length.` : ''),
         meta.error ? `\nStopped: ${meta.error}\n` : '',
         '| Step | Result | Checks | Notes | Evidence |',
         '|---|---|---|---|---|',
@@ -724,8 +836,17 @@ async function checkProject(page, project, options)
     {
         fs.rmSync(path.join(outDir, name));
     }
+    const themes = colourThemes(project);
+    const dataTheme = themes.indexOf(options.theme) > 0 ? options.theme : null;
+    if (options.themeGiven && !themes.includes(options.theme))
+    {
+        console.log(`theme "${options.theme}" is not a colour theme in tokens.json (${themes.join(', ') || 'none found'}): `
+            + 'used only as the evidence folder name');
+    }
     const meta = {
         theme: options.theme,
+        dataTheme,
+        stretch: options.stretch,
         date: options.date,
         canvas: manifest.canvas?.url ?? null,
         source: path.relative(projectDir, canvasRoot),
@@ -757,7 +878,15 @@ async function checkProject(page, project, options)
     const server = await startServer(canvasRoot, blobMap(projectDir, manifest));
     try
     {
-        const ctx = { page, origin: server.origin, manifest, outDir, takeShots: options.takeShots };
+        const ctx = {
+            page,
+            origin: server.origin,
+            manifest,
+            outDir,
+            takeShots: options.takeShots,
+            dataTheme,
+            stretch: options.stretch,
+        };
         let n = 0;
         for (const { file, board, sizes } of boards)
         {
@@ -875,7 +1004,9 @@ async function main()
     }
     const options = {
         only: opts.only ? opts.only.split(',') : null,
-        theme: opts.theme ?? 'render',
+        theme: opts.theme ?? (stretchFactor ? 'stretch' : 'render'),
+        themeGiven: opts.theme !== undefined,
+        stretch: stretchFactor,
         date: opts.date ?? today(),
         takeShots: !opts['no-shots'],
         fixHeights: opts['fix-heights'],

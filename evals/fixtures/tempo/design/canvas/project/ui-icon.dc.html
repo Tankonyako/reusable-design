@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Icon</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/tempo/tokens.css">
+<link rel="stylesheet" href="ds/tempo/kit.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+</helmet>
+<span class="k-icon" aria-hidden="true" style="width: {{ px }}; height: {{ px }}">
+<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ d1 }}"></path><path d="{{ d2 }}"></path></svg>
+</span>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"icon":{"editor":"enum","options":["play","pause","reset","timer","history","check","plus","close","flame","info","alert","chevron"],"default":"timer"},"size":{"editor":"int","default":24},"$preview":{"width":40,"height":40}}'>
+class Component extends DCLogic {
+renderVals() {
+const paths = {
+play: ['M7 4.5v15l12-7.5z', ''],
+pause: ['M8 5v14', 'M16 5v14'],
+reset: ['M4 12a8 8 0 1 0 2.6-5.9', 'M4 4v5h5'],
+timer: ['M4 13a8 8 0 1 0 16 0 8 8 0 0 0-16 0z', 'M12 9v4l2.5 2M10 2.5h4'],
+history: ['M4 12a8 8 0 1 0 2.4-5.7', 'M4 4v4h4M12 8v4l3 2'],
+check: ['M5 12.5l4.5 4.5L19 7.5', ''],
+plus: ['M12 5v14', 'M5 12h14'],
+close: ['M6 6l12 12', 'M18 6L6 18'],
+flame: ['M12 3c1 3.5 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .5 1.5 1.5 2 2 2 0-3-1-5 1-8z', ''],
+info: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 11v5M12 8h.01'],
+alert: ['M12 4l9 16H3z', 'M12 10v4M12 17h.01'],
+chevron: ['M6 9l6 6 6-6', '']
+};
+const p = paths[this.props.icon ?? 'timer'] ?? paths.timer;
+return { d1: p[0], d2: p[1], px: Number(this.props.size ?? 24) + 'px' };
+}
+}
+</script>
+</body>
+</html>

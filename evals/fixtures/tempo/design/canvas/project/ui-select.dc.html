@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Select</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/tempo/tokens.css">
+<link rel="stylesheet" href="ds/tempo/kit.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+</helmet>
+<div style="display: flex; flex-direction: column; width: 100%">
+<span class="t-label" style="margin-bottom: var(--space-2)">{{ label }}</span>
+<button type="button" class="{{ cls }} t-body" aria-haspopup="listbox" aria-expanded="{{ expanded }}" disabled="{{ disabled }}" onClick="{{ toggle }}">
+<span>{{ value }}</span>
+<dc-import name="ui-icon" icon="chevron" size="20" hint-size="20px,20px"></dc-import>
+</button>
+<sc-if value="{{ isOpen }}" hint-placeholder-val="{{ false }}"><ul class="k-list" role="listbox"><sc-for list="{{ rows }}" as="row" hint-placeholder-count="3"><li><button type="button" role="option" aria-selected="{{ row.selected }}" class="{{ row.cls }} t-body" onClick="{{ row.pick }}"><span>{{ row.text }}</span></button></li></sc-for></ul></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"label":{"editor":"text","default":"Focus length"},"value":{"editor":"text","default":"25 minutes"},"options":{"editor":null},"state":{"editor":"enum","options":["hover","focus","open","disabled"]},"disabled":{"editor":"boolean","default":false},"onChange":{"editor":null},"$preview":{"width":320,"height":84}}'>
+class Component extends DCLogic {
+renderVals() {
+const p = this.props;
+const options = p.options ?? ['15 minutes', '25 minutes', '50 minutes'];
+const current = this.state?.value ?? p.value ?? '25 minutes';
+const open = p.state === 'open' || this.state?.open === true;
+const disabled = p.disabled === true || p.state === 'disabled';
+return {
+label: p.label ?? 'Focus length', value: current, isOpen: open, expanded: open ? 'true' : 'false', disabled,
+cls: 'k-select' + (p.state && p.state !== 'open' ? ' is-' + p.state : ''),
+toggle: () => this.setState({ open: !(this.state?.open === true) }),
+rows: options.map((o) => ({ text: o, selected: o === current ? 'true' : 'false', cls: 'k-option' + (o === current ? ' is-selected' : ''), pick: () => { this.setState({ value: o, open: false }); p.onChange?.(o); } }))
+};
+}
+}
+</script>
+</body>
+</html>

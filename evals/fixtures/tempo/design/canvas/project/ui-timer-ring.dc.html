@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Timer ring</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/tempo/tokens.css">
+<link rel="stylesheet" href="ds/tempo/kit.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+</helmet>
+<div class="k-ring" role="timer" aria-label="{{ aria }}">
+<svg class="k-ring__svg" viewBox="0 0 264 264" width="264" height="264" aria-hidden="true">
+<circle class="k-ring__track" cx="132" cy="132" r="112" fill="none" stroke-width="14"></circle>
+<circle class="{{ arcCls }}" cx="132" cy="132" r="112" fill="none" stroke-width="14" stroke-linecap="round" stroke-dasharray="{{ dash }}" transform="rotate(-90 132 132)"></circle>
+</svg>
+<div class="k-ring__center"><span class="t-figure">{{ time }}</span><span class="t-small k-muted">{{ caption }}</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"time":{"editor":"text","default":"25:00"},"fraction":{"editor":"float","default":1,"min":0,"max":1},"status":{"editor":"enum","options":["idle","running","paused"],"default":"idle"},"caption":{"editor":"text","default":""},"$preview":{"width":264,"height":264}}'>
+class Component extends DCLogic {
+renderVals() {
+const p = this.props;
+const status = p.status ?? 'idle';
+const frac = Math.min(1, Math.max(0, Number(p.fraction ?? 1)));
+const c = 2 * Math.PI * 112;
+const time = p.time ?? '25:00';
+const caption = p.caption || { idle: 'Ready', running: 'Focusing', paused: 'Paused' }[status];
+return { time, caption, arcCls: 'k-ring__arc--' + status, dash: (c * frac).toFixed(1) + ' ' + c.toFixed(1), aria: caption + ', ' + time + ' left' };
+}
+}
+</script>
+</body>
+</html>

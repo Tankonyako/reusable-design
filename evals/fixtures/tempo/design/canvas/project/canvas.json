@@ -1,0 +1,311 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-12T17:00:13.747Z"
+  },
+  "title": "Tempo",
+  "launch": {
+    "view": "canvas",
+    "page": "kit"
+  },
+  "pages": [
+    {
+      "id": "kit",
+      "name": "UI kit"
+    },
+    {
+      "id": "app",
+      "name": "Tempo"
+    }
+  ],
+  "boards": {
+    "ui-icon.dc.html": {
+      "x": 0,
+      "y": 300,
+      "w": 40,
+      "h": 40,
+      "title": "Icon",
+      "page": "kit"
+    },
+    "ui-button.dc.html": {
+      "x": 0,
+      "y": 3100,
+      "w": 160,
+      "h": 44,
+      "title": "Button",
+      "page": "kit"
+    },
+    "ui-text-field.dc.html": {
+      "x": 240,
+      "y": 3100,
+      "w": 320,
+      "h": 84,
+      "title": "Text field",
+      "page": "kit"
+    },
+    "ui-checkbox.dc.html": {
+      "x": 640,
+      "y": 3100,
+      "w": 240,
+      "h": 44,
+      "title": "Checkbox",
+      "page": "kit"
+    },
+    "ui-select.dc.html": {
+      "x": 960,
+      "y": 3100,
+      "w": 320,
+      "h": 84,
+      "title": "Select",
+      "page": "kit"
+    },
+    "ui-list-row.dc.html": {
+      "x": 0,
+      "y": 5744,
+      "w": 358,
+      "h": 56,
+      "title": "List row",
+      "page": "kit"
+    },
+    "ui-stat.dc.html": {
+      "x": 438,
+      "y": 5744,
+      "w": 358,
+      "h": 92,
+      "title": "Stat",
+      "page": "kit"
+    },
+    "ui-avatar.dc.html": {
+      "x": 876,
+      "y": 5744,
+      "w": 64,
+      "h": 64,
+      "title": "Avatar",
+      "page": "kit"
+    },
+    "ui-alert.dc.html": {
+      "x": 0,
+      "y": 7596,
+      "w": 358,
+      "h": 76,
+      "title": "Alert",
+      "page": "kit"
+    },
+    "ui-empty-state.dc.html": {
+      "x": 438,
+      "y": 7596,
+      "w": 358,
+      "h": 280,
+      "title": "Empty state",
+      "page": "kit"
+    },
+    "ui-dialog.dc.html": {
+      "x": 876,
+      "y": 7596,
+      "w": 390,
+      "h": 300,
+      "title": "Dialog",
+      "page": "kit"
+    },
+    "ui-timer-ring.dc.html": {
+      "x": 0,
+      "y": 10056,
+      "w": 264,
+      "h": 264,
+      "title": "Timer ring",
+      "page": "kit"
+    },
+    "ui-tab-bar.dc.html": {
+      "x": 0,
+      "y": 11540,
+      "w": 390,
+      "h": 72,
+      "title": "Tab bar",
+      "page": "kit"
+    },
+    "ui-cat-controls.dc.html": {
+      "x": 0,
+      "y": 3304,
+      "w": 1280,
+      "h": 1900,
+      "title": "Controls (all states)",
+      "page": "kit"
+    },
+    "ui-cat-foundations.dc.html": {
+      "x": 0,
+      "y": 460,
+      "w": 1280,
+      "h": 2100,
+      "title": "Foundations (all states)",
+      "page": "kit"
+    },
+    "ui-cat-content.dc.html": {
+      "x": 0,
+      "y": 5956,
+      "w": 1280,
+      "h": 1100,
+      "title": "Content (all states)",
+      "page": "kit"
+    },
+    "ui-cat-feedback.dc.html": {
+      "x": 0,
+      "y": 8016,
+      "w": 1280,
+      "h": 1500,
+      "title": "Feedback (all states)",
+      "page": "kit"
+    },
+    "ui-cat-timer.dc.html": {
+      "x": 0,
+      "y": 10440,
+      "w": 1280,
+      "h": 560,
+      "title": "Timer (all states)",
+      "page": "kit"
+    },
+    "ui-cat-navigation.dc.html": {
+      "x": 0,
+      "y": 11732,
+      "w": 1280,
+      "h": 760,
+      "title": "Navigation (all states)",
+      "page": "kit"
+    },
+    "Main.dc.html": {
+      "x": 0,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "Timer",
+      "is_interactive": true,
+      "page": "app"
+    },
+    "History.dc.html": {
+      "x": 0,
+      "y": 1264,
+      "w": 390,
+      "h": 844,
+      "title": "History",
+      "is_interactive": true,
+      "page": "app"
+    },
+    "Main--running.dc.html": {
+      "x": 470,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "Timer: running",
+      "page": "app"
+    },
+    "Main--paused.dc.html": {
+      "x": 940,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "Timer: paused",
+      "page": "app"
+    },
+    "History--empty.dc.html": {
+      "x": 470,
+      "y": 1264,
+      "w": 390,
+      "h": 844,
+      "title": "History: empty",
+      "page": "app"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "ui-icon.dc.html",
+    "ui-button.dc.html",
+    "ui-text-field.dc.html",
+    "ui-checkbox.dc.html",
+    "ui-select.dc.html",
+    "ui-list-row.dc.html",
+    "ui-stat.dc.html",
+    "ui-avatar.dc.html",
+    "ui-alert.dc.html",
+    "ui-empty-state.dc.html",
+    "ui-dialog.dc.html",
+    "ui-timer-ring.dc.html",
+    "ui-tab-bar.dc.html",
+    "ui-cat-controls.dc.html",
+    "ui-cat-foundations.dc.html",
+    "ui-cat-content.dc.html",
+    "ui-cat-feedback.dc.html",
+    "ui-cat-timer.dc.html",
+    "ui-cat-navigation.dc.html",
+    "History.dc.html",
+    "Main--running.dc.html",
+    "Main--paused.dc.html",
+    "History--empty.dc.html"
+  ],
+  "notes": {
+    "kit-main-foundations": {
+      "text": "Foundations",
+      "kind": "title1",
+      "x": 0,
+      "y": 0,
+      "maxW": 1280,
+      "page": "kit"
+    },
+    "kit-main-controls": {
+      "text": "Controls",
+      "kind": "title1",
+      "x": 0,
+      "y": 2800,
+      "maxW": 1280,
+      "page": "kit"
+    },
+    "kit-main-content": {
+      "text": "Content",
+      "kind": "title1",
+      "x": 0,
+      "y": 5444,
+      "maxW": 1280,
+      "page": "kit"
+    },
+    "kit-main-feedback": {
+      "text": "Feedback",
+      "kind": "title1",
+      "x": 0,
+      "y": 7296,
+      "maxW": 1280,
+      "page": "kit"
+    },
+    "flow-app-focus": {
+      "text": "Focus",
+      "kind": "title1",
+      "x": 0,
+      "y": 0,
+      "maxW": 1330,
+      "page": "app"
+    },
+    "kit-main-timer": {
+      "text": "Timer",
+      "kind": "title1",
+      "x": 0,
+      "y": 9756,
+      "maxW": 1280,
+      "page": "kit"
+    },
+    "kit-main-navigation": {
+      "text": "Navigation",
+      "kind": "title1",
+      "x": 0,
+      "y": 11240,
+      "maxW": 1280,
+      "page": "kit"
+    }
+  },
+  "designSystems": [
+    {
+      "title": "Tempo design system",
+      "namespace": "tempo",
+      "artifact": "https://claude.ai/artifact/example-system",
+      "version": "1797094777-986a",
+      "copiedAt": "2026-12-12T17:00:13.747Z"
+    }
+  ]
+}

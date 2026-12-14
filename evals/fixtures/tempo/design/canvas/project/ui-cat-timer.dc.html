@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Timer</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/tempo/tokens.css">
+<link rel="stylesheet" href="ds/tempo/kit.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+</helmet>
+<div style="box-sizing: border-box; width: 100%; padding: var(--space-8); display: flex; flex-direction: column; gap: var(--space-12); background: var(--bg); color: var(--ink)">
+<h1 class="t-h1" style="margin: 0">Timer</h1>
+<section style="display: flex; flex-direction: column; gap: var(--space-4); width: 100%"><h2 class="t-h3" style="margin: 0">Timer ring</h2><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); width: 100%"><div style="display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); min-width: 0"><span class="t-small" style="color: var(--ink-muted)">idle</span><dc-import name="ui-timer-ring" time="25:00" fraction="1" status="idle" hint-size="264px,264px"></dc-import></div><div style="display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); min-width: 0"><span class="t-small" style="color: var(--ink-muted)">running</span><dc-import name="ui-timer-ring" time="18:42" fraction="0.75" status="running" hint-size="264px,264px"></dc-import></div><div style="display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); min-width: 0"><span class="t-small" style="color: var(--ink-muted)">paused</span><dc-import name="ui-timer-ring" time="12:08" fraction="0.49" status="paused" hint-size="264px,264px"></dc-import></div></div></section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":560}}'>
+class Component extends DCLogic {
+renderVals() {
+return { yes: true, no: false, zero: 0, one: 1 };
+}
+}
+</script>
+</body>
+</html>

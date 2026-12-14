@@ -29,3 +29,12 @@
 
 ## Testing
 Skill changes are tested with subagents on an empty scratch project, as in superpowers:writing-skills: a baseline without the skill, then with it. Test artifacts are real and private in the user's account.
+
+`evals/` holds saved scenarios for `claude plugin eval` (README, Tests); run them after a skill or script change. Eval runs load only this plugin, have no claude.ai connector and no Artifact tool, so cases scaffold the local fixture (`evals/fixtures/tempo/design` → `.design/`, by a `scaffold.sh` inside each case folder: a scaffold path may not leave its case folder) and tell the agent to skip sync and publishing. Built-in tools beyond the read-only set need `--allow-tools`; scaffolds need `--scaffold`. The fixture is the Tempo demo with canvas ids, links and assets scrubbed; keep it free of real slugs and paths. `file_exists` only counts files the run created; a `regex` grader with `target: {source: file, path}` reads any file after the run.
+
+## Newer checks
+- `render-check.mjs --theme <id>` sets `data-theme` on the frame's `<html>` only when the id is a non-first theme in `tokens.json` (found like `a11y-check.mjs` finds it); otherwise it is just the evidence folder name. `--stretch <factor>` (1 < f ≤ 3) lengthens visible text nodes with filler built from their own letters, once per node, re-applied after a width change; under it a frame taller than its content is a warning, and it refuses `--fix-heights`.
+- `lint-canvas.mjs` `image-repeat` (warning): the same `/_blob/<id>` twice in one screen or `bs-*` file, head and `<link>` skipped. It cannot see a repeat across imported sections; the design-check look step covers that.
+- `kit-usage.mjs`: use means imported by a screen (state frames count) directly or through a used kit component; category frames, breakpoint and demo wrappers and `bs-*` do not count. Tokens count as used only through `--name` (aliases `{x}` included), `tokens.css` excluded.
+- `kit-layout.mjs` sets `is_interactive` on a screen board whose file has an `on*="{{…}}"` handler or an `<a href>` other than `#`; it never clears it.
+- `gen-image.mjs` appends `image-gen.json` `direction` as "Art direction: …" to generation prompts unless `--raw` or a job's `raw`; not to background removal.

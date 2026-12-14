@@ -17,6 +17,12 @@ Canvas: <url> (version <id>). Change: <one line, or "full check">.
 | sync | local copy matches the canvas (`list_files` vs `--hashes`) | pass |
 | 01 | <artboard> @<width>: <checks> | pass |
 
+## Looked at
+
+| Screenshot | Images | Type | Rhythm | Phone | Components |
+|---|---|---|---|---|---|
+| `01-<artboard>-<width>.png` | ok, or what is wrong | ok | ok | ok / n/a | ok / n/a |
+
 ## Fixed
 
 - <what, in which file>

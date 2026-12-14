@@ -17,6 +17,7 @@ The canvas is the truth for artboard contents; the manifest is the truth for *wh
   "platform": "web",
   "breakpoints": ["desktop", "mobile"],
   "look": { "name": "liquid glass", "allow": ["gradient-wash", "glow"] },
+  "brand": { "source": ["logo.svg from the user", "https://tallyo.example"], "derived": ["accent deepened to #1b5fd6 for 4.5:1"], "substituted": ["Gilroy -> Manrope"] },
   "pages": [
     { "id": "kit", "name": "UI kit", "role": "kit", "kit": "main" },
     { "id": "app", "name": "Tallyo", "role": "screens", "kit": "main" },
@@ -87,6 +88,8 @@ Field notes:
 - `contrastPairs` (optional): `[[fg, bg, min], …]` token pairs `a11y-check.mjs` tests instead of its defaults.
 - `checks`: the last design checks, newest first, `{"at", "scope", "result", "left": [...]}` (the `design-check` skill).
 - `look`: a named style and the slop rule ids it lifts (`anti-slop.md`).
+- `brand` (only when setup started from an existing brand, `brand.md`): where each piece came from, what was derived, what was substituted.
+- `comments.seen`: ids of comment threads already handled, so a new session lists only new ones (`comments.md`).
 - `brainstorm`: the temporary Brainstorm page and its rounds (the `design-brainstorm` skill). `files` are `bs-*` artboards in variant order; `cols` (optional) sets how many sit in a row; `allow` lifts slop rules for that round only; `picked` and `builtInto` record the choice and the real screen it was rebuilt on. When the user keeps more than one variant, `picked` is an array of files and `builtInto` a map from each picked file to its screen (`{"bs-hero-a.dc.html": "Main.dc.html", "bs-hero-e.dc.html": "landing-events.dc.html"}`); each screen's entry carries `from` with its variant. `kit-layout.mjs` places the rounds; the linter relaxes kit rules for `bs-*` files.
 - `images`: optional; the generation config lives in `.design/image-gen.json`, never keys.
 - `storage`: `per-component` (key = file stem) or `per-category` (key = `<file stem>#<part>`, e.g. `ui-controls#button`, with `file` and `part` fields). `categories` is in kit-page order; `frame` is the category frame's file.

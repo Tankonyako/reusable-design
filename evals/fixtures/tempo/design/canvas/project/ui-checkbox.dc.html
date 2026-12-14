@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Checkbox</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/tempo/tokens.css">
+<link rel="stylesheet" href="ds/tempo/kit.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+</helmet>
+<label class="{{ cls }} t-body">
+<input type="checkbox" class="k-check__box" defaultChecked="{{ checked }}" disabled="{{ disabled }}" onChange="{{ change }}">
+<span>{{ label }}</span>
+</label>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"label":{"editor":"text","default":"Skip breaks"},"checked":{"editor":"boolean","default":false},"disabled":{"editor":"boolean","default":false},"state":{"editor":"enum","options":["hover","focus","disabled"]},"onChange":{"editor":null},"$preview":{"width":240,"height":44}}'>
+class Component extends DCLogic {
+renderVals() {
+const p = this.props;
+const disabled = p.disabled === true || p.state === 'disabled';
+return { label: p.label ?? 'Skip breaks', checked: p.checked === true, disabled, cls: 'k-check' + (p.state ? ' is-' + p.state : ''), change: (e) => p.onChange?.(e.target.checked) };
+}
+}
+</script>
+</body>
+</html>

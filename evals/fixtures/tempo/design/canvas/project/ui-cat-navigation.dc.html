@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Navigation</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/tempo/tokens.css">
+<link rel="stylesheet" href="ds/tempo/kit.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+</helmet>
+<div style="box-sizing: border-box; width: 100%; padding: var(--space-8); display: flex; flex-direction: column; gap: var(--space-12); background: var(--bg); color: var(--ink)">
+<h1 class="t-h1" style="margin: 0">Navigation</h1>
+<section style="display: flex; flex-direction: column; gap: var(--space-4); width: 100%"><h2 class="t-h3" style="margin: 0">Tab bar</h2><div style="display: flex; flex-direction: column; gap: var(--space-3); width: 100%"><div style="display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); min-width: 0"><span class="t-small" style="color: var(--ink-muted)">timer selected</span><dc-import name="ui-tab-bar" selected="timer" hint-size="390px,72px"></dc-import></div><div style="display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); min-width: 0"><span class="t-small" style="color: var(--ink-muted)">history selected</span><dc-import name="ui-tab-bar" selected="history" hint-size="390px,72px"></dc-import></div><div style="display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); min-width: 0"><span class="t-small" style="color: var(--ink-muted)">history item hover</span><dc-import name="ui-tab-bar" selected="timer" state="hover" state-item="{{ one }}" hint-size="390px,72px"></dc-import></div><div style="display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); min-width: 0"><span class="t-small" style="color: var(--ink-muted)">timer item focus</span><dc-import name="ui-tab-bar" selected="history" state="focus" state-item="{{ zero }}" hint-size="390px,72px"></dc-import></div></div></section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic {
+renderVals() {
+return { yes: true, no: false, zero: 0, one: 1 };
+}
+}
+</script>
+</body>
+</html>

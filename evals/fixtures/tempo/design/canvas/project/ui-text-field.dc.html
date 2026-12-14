@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Text field</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/tempo/tokens.css">
+<link rel="stylesheet" href="ds/tempo/kit.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+</helmet>
+<label style="display: flex; flex-direction: column; gap: var(--space-2); width: 100%">
+<span class="t-label">{{ label }}</span>
+<input type="text" class="{{ cls }} t-body" defaultValue="{{ value }}" placeholder="{{ placeholder }}" disabled="{{ disabled }}" aria-invalid="{{ invalid }}" onInput="{{ input }}">
+<sc-if value="{{ hasHint }}" hint-placeholder-val="{{ false }}"><span class="{{ hintCls }} t-small">{{ hint }}</span></sc-if>
+</label>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"label":{"editor":"text","default":"Session"},"value":{"editor":"text","default":""},"placeholder":{"editor":"text","default":""},"hint":{"editor":"text","default":""},"disabled":{"editor":"boolean","default":false},"state":{"editor":"enum","options":["hover","focus","error","disabled"]},"onChange":{"editor":null},"$preview":{"width":320,"height":84}}'>
+class Component extends DCLogic {
+renderVals() {
+const p = this.props;
+const disabled = p.disabled === true || p.state === 'disabled';
+const hint = p.hint ?? '';
+return { label: p.label ?? 'Session', value: p.value ?? '', placeholder: p.placeholder ?? '', hint, hasHint: hint !== '', disabled, invalid: p.state === 'error' ? 'true' : 'false', cls: 'k-field' + (p.state ? ' is-' + p.state : ''), hintCls: 'k-hint' + (p.state === 'error' ? ' is-error' : ''), input: (e) => p.onChange?.(e.target.value) };
+}
+}
+</script>
+</body>
+</html>

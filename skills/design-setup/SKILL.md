@@ -14,6 +14,18 @@ argument-hint: "[canvas link or title] [project names…]"
 - `list_artifacts` with `type: "Design System"`: the user's existing systems, and a default if one is marked.
 - The command's arguments or the user's message may give a canvas link (reuse that canvas), a title, project names or a brand. A given answer is never asked again.
 
+## 1b. Ask: existing brand (its own `AskUserQuestion` call, first)
+
+Skip only when the message already brings brand material (a logo, hexes, fonts, a brand site or repo) or says there is no brand. A message that says a brand exists but brings none counts as the first answer: ask for the materials and stop, without asking this question.
+
+**Brand**, header "Brand", single choice: "Does this product already have a brand (logo, colours, fonts, a site)?" Options:
+- "Yes, I'll send materials": logo, colours, fonts, brand book, screenshots.
+- "Yes, take it from a site or repo": a URL or a folder path.
+- "No, but I have ideas": mood, references, colours to use or avoid.
+- "No, suggest looks (Recommended)": setup continues and offers three looks.
+
+Any answer but the last **stops the setup here**: create nothing yet. Reply with what to send for that answer (`brand.md`, What to ask for), end the turn and wait. A site or repo given in the answer's notes is read at once instead. When the materials or ideas arrive, extract the brand as `brand.md` describes, then continue at step 2. Nobody to answer: the last option.
+
 ## 2. Ask: structure (one `AskUserQuestion` call, at most 4 questions)
 
 Leave out any question already answered. Tag every call `"metadata": {"source": "reusable-design-setup"}`.
@@ -39,11 +51,11 @@ Leave out any question already answered. Tag every call `"metadata": {"source": 
    - "New design system (Recommended)": a Design System artifact; tokens show in the canvas Theme menu
    - one option per existing system from step 1, at most 2: the marked default first, then the user's own (`mine`) systems that have a `project/tokens.json`, most recent first, each labelled with the system's title
    - "Canvas only": tokens kept on this canvas; no Theme menu entries
-6. **Look** (skip if a brand or existing system was given), header "Look": three concrete directions for this product, each naming its ground, accent and type, e.g. "White, cobalt, Inter". Other takes brand hexes. Avoid the anti-slop palettes. Used only if the tokens are new.
+6. **Look** (skip if a brand or existing system was given; after "No, but I have ideas", build the three options from those ideas), header "Look": three concrete directions for this product, each naming its ground, accent and type, e.g. "White, cobalt, Inter". Other takes brand hexes. Avoid the anti-slop palettes. Used only if the tokens are new.
 7. **Starter kit**, header "Components", multiSelect: "Which component categories should the kit start with?"
    - "Controls (Recommended)": button, text field, select, checkbox
    - "Navigation": nav bar, tabs, breadcrumb. Mark it "(Recommended)" too for a website, which needs a nav bar on every page
-   - "Content": card surface, list row, stat, avatar
+   - "Content and data": card surface, list row, stat, avatar; plus table, pagination and chart (`data-components.md`) for a dashboard or app. Mark it "(Recommended)" for a dashboard
    - "Feedback": alert, empty state, dialog
 
    Foundations is always included.
@@ -100,7 +112,7 @@ Nobody to answer (headless, subagent, timed out)? Take every Recommended option 
    - with `mobile` or `tablet` in `breakpoints`: `meta.responsive` sizes in `tokens.json` (`tokens.md`), and a compact form plus a 390 px demo for each row component (`breakpoints.md`)
    - then each chosen category (3 or more: build them in parallel, as in the `reusable-design` skill's "Big builds in parallel"; foundations stay in this session since every category imports `ui-icon`): its label note, its component files or category file, its category frame; with `states` `frames` or `both`, the category frame has the state columns (`states.md`)
    - written locally only; step 8 publishes it all in one `publish_files` call with `canvas.json`, `tokens.css` and `kit.css` (`kit-components.md`, Publishing the kit), then `copy_file` of `tokens.json`
-7. **Memory**: write `.design/manifest.json` (`manifest.md`) before laying out, since the layout script reads it: `platform`, `breakpoints`, `look` (if any), `states`, `storage`, `categories`, and every component's category, props, `box` and `usedBy` (screens and kit components that import it).
+7. **Memory**: when images are on, write `direction` into `.design/image-gen.json` from the look or brand (`images.md`). Write `.design/manifest.json` (`manifest.md`) before laying out, since the layout script reads it: `platform`, `breakpoints`, `look` (if any), `states`, `storage`, `categories`, and every component's category, props, `box` and `usedBy` (screens and kit components that import it).
 8. **Layout and lint**: `node <plugin>/scripts/kit-layout.mjs <project>` and `node <plugin>/scripts/lint-canvas.mjs <root>/project`, which must report zero errors, then the publish, then the render check of the kit page (`/design-check`, step 3, `--only` the kit files). Add `.design/canvas/` and `.design/assets/` to `.gitignore` only if the project is a git repo and the user agrees.
 
 Where a type asks for something the user's own rules forbid (a comment in the cover SVG, say), follow the user's rules and record the derivation in `manifest.decisions`. The system's `tokens.css` exists only after someone saves its page, so every `var()` in the cover carries a fallback value: `var(--accent, #f2b441)`.

@@ -199,6 +199,25 @@ const planKit = (kitId, kit) =>
     }
 };
 
+const isLive = (file) =>
+{
+    const path = join(projectRoot, file);
+    if (!existsSync(path))
+    {
+        return false;
+    }
+    const text = readFileSync(path, 'utf8');
+    return /\bon[A-Z][a-zA-Z]+="\{\{/.test(text) || /<a\b[^>]*\bhref="(?!#")[^"]+"/.test(text);
+};
+const markLive = (file) =>
+{
+    const b = boardOf(file);
+    if (b && !b.is_interactive && isLive(file))
+    {
+        b.is_interactive = true;
+        moves.push(`${file}: is_interactive (has links or handlers)`);
+    }
+};
 const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'flow';
 const planScreens = () =>
 {
@@ -229,6 +248,7 @@ const planScreens = () =>
                 {
                     const b = boardOf(f);
                     move(f, x, rowY);
+                    markLive(f);
                     if (page && !b.page)
                     {
                         b.page = page;

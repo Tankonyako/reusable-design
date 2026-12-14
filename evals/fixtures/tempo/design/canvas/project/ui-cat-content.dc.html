@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Content</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/tempo/tokens.css">
+<link rel="stylesheet" href="ds/tempo/kit.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>body{margin:0}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+</helmet>
+<div style="box-sizing: border-box; width: 100%; padding: var(--space-8); display: flex; flex-direction: column; gap: var(--space-12); background: var(--bg); color: var(--ink)">
+<h1 class="t-h1" style="margin: 0">Content</h1>
+<section style="display: flex; flex-direction: column; gap: var(--space-4); width: 100%"><h2 class="t-h3" style="margin: 0">List row</h2><p class="t-small" style="color: var(--ink-muted); margin: 0">Sample sessions. First row with divider, second without.</p><div class="k-card" style="max-width: 390px"><div style="display: flex; flex-direction: column; gap: var(--space-3); width: 100%"><dc-import name="ui-list-row" title="Deep work" meta="09:00 to 09:25" value="25 min" icon="check" divider="{{ yes }}" hint-size="100%,56px"></dc-import><dc-import name="ui-list-row" title="Writing" meta="11:30 to 12:20" value="50 min" icon="check" hint-size="100%,56px"></dc-import></div></div></section><section style="display: flex; flex-direction: column; gap: var(--space-4); width: 100%"><h2 class="t-h3" style="margin: 0">Stat</h2><dc-import name="ui-stat" label="Total focus time" value="3h 20m" caption="Last 7 days" hint-size="358px,92px"></dc-import></section><section style="display: flex; flex-direction: column; gap: var(--space-4); width: 100%"><h2 class="t-h3" style="margin: 0">Avatar</h2><div style="display: flex; gap: var(--space-6); align-items: center"><div style="display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); min-width: 0"><span class="t-small" style="color: var(--ink-muted)">sm</span><dc-import name="ui-avatar" initials="AK" size="sm" hint-size="32px,32px"></dc-import></div><div style="display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); min-width: 0"><span class="t-small" style="color: var(--ink-muted)">md</span><dc-import name="ui-avatar" initials="AK" hint-size="44px,44px"></dc-import></div></div></section><section style="display: flex; flex-direction: column; gap: var(--space-4); width: 100%"><h2 class="t-h3" style="margin: 0">Surfaces</h2><div style="display: flex; gap: var(--space-6); align-items: stretch"><div style="display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); min-width: 0"><span class="t-small" style="color: var(--ink-muted)">k-card</span><div class="k-card" style="padding: var(--space-4); width: 240px"><span class="t-label">Card</span></div></div><div style="display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); min-width: 0"><span class="t-small" style="color: var(--ink-muted)">k-panel</span><div class="k-panel" style="width: 240px"><span class="t-label">Panel</span></div></div></div></section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() {
+return { yes: true, no: false, zero: 0, one: 1 };
+}
+}
+</script>
+</body>
+</html>
