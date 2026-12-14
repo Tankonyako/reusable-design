@@ -1,10 +1,36 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 
-const [, , projectArg, ...flags] = process.argv;
-const dry = flags.includes('--dry');
-const project = resolve(projectArg ?? '.');
+const usage = `usage: kit-layout.mjs <project> [--dry]
+
+Places kit frames (label, demo row, category frame per category, each kit on its page), screens with their state
+and breakpoint frames, and brainstorm rounds in .design/canvas/project/canvas.json, from .design/manifest.json.
+Adds frames for kit files that exist locally but are missing from canvas.json.
+
+  --dry    print the moves without writing
+  --help   this text`;
+const readArgs = () =>
+{
+    try
+    {
+        return parseArgs({ allowPositionals: true, options: { dry: { type: 'boolean' }, help: { type: 'boolean' } } });
+    }
+    catch (error)
+    {
+        console.error(`${error.message}\n\n${usage}`);
+        process.exit(2);
+    }
+};
+const { values: opts, positionals } = readArgs();
+if (opts.help)
+{
+    console.log(usage);
+    process.exit(0);
+}
+const dry = Boolean(opts.dry);
+const project = resolve(positionals[0] ?? '.');
 const manifestPath = join(project, '.design', 'manifest.json');
 if (!existsSync(manifestPath))
 {
@@ -54,7 +80,13 @@ for (const kit of Object.values(manifest.kits ?? {}))
             continue;
         }
         const title = /<title>([^<]*)<\/title>/i.exec(readFileSync(join(projectRoot, file), 'utf8'))?.[1];
-        canvas.boards[file] = { x: 0, y: 0, ...previewOf(file), ...(kit.page ? { page: kit.page } : {}), ...(title ? { title } : {}) };
+        canvas.boards[file] = {
+            x: 0,
+            y: 0,
+            ...previewOf(file),
+            ...(kit.page ? { page: kit.page } : {}),
+            ...(title ? { title } : {}),
+        };
         canvas.order.push(file);
         moves.push(`${file}: new frame ${canvas.boards[file].w}x${canvas.boards[file].h}`);
     }
@@ -139,7 +171,7 @@ const planKit = (kitId, kit) =>
     if (others.length)
     {
         const { height } = layout(0);
-        startY = Math.min(...others.map(([, b]) => b.y)) - 400 - height;
+        startY = Math.min(...others.map(([, b]) => b.y ?? 0)) - 400 - height;
     }
     const { placed } = layout(startY);
     for (const [what, x, y] of placed)

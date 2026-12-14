@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { parseArgs } from 'node:util';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,12 +30,49 @@ const DIFF_CHANNEL_THRESHOLD = 48;
 const DIFF_FAIL_RATIO = 0.01;
 const DIFF_MIN_PIXELS = 400;
 
-const arg = (name, fallback) =>
+const usage = `usage: render-check.mjs <project>... [options]
+
+Renders the local canvas copy (.design/canvas/project) in headless Chrome on 127.0.0.1, at each frame's own width and
+at the page's breakpoints, and writes screenshots, meta.json and report.md to .design/checks/<date>/<theme>/.
+
+  --only a,b        only these boards: stems, file names (Main.mobile) or prefixes (bs-hero); fails when none match
+  --fix-heights     write measured heights into canvas.json and the file's $preview for frames that were cut off
+  --compare dir     pixel-compare each screenshot with the same-named one in dir
+  --hashes          print sha256 prefixes of the local project files (for sync) and exit
+  --no-shots        measure only, no screenshots
+  --theme name      evidence subfolder (default render)
+  --date name       evidence folder name (default today, dd-mm-yy)
+  --help            this text`;
+const readArgs = () =>
 {
-    const i = process.argv.indexOf('--' + name);
-    return i > -1 ? process.argv[i + 1] : fallback;
+    try
+    {
+        return parseArgs({
+            allowPositionals: true,
+            options: {
+                compare: { type: 'string' },
+                date: { type: 'string' },
+                'fix-heights': { type: 'boolean' },
+                hashes: { type: 'boolean' },
+                help: { type: 'boolean' },
+                'no-shots': { type: 'boolean' },
+                only: { type: 'string' },
+                theme: { type: 'string' },
+            },
+        });
+    }
+    catch (error)
+    {
+        console.error(`${error.message}\n\n${usage}`);
+        process.exit(2);
+    }
 };
-const flag = (name) => process.argv.includes('--' + name);
+const { values: opts, positionals } = readArgs();
+if (opts.help)
+{
+    console.log(usage);
+    process.exit(0);
+}
 const pad = (n) => String(n).padStart(2, '0');
 const today = (d = new Date()) => `${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${pad(d.getFullYear() % 100)}`;
 const playId = (file) => file.replace(/\.dc\.html$/, '').replace(/[^A-Za-z0-9_-]/g, '-');
@@ -126,8 +164,13 @@ function splitOf(file, canvas, canvasRoot)
 function boardsToCheck(manifest, canvas, only, canvasRoot = '.')
 {
     const stateFrames = new Set(Object.values(manifest.screens ?? {}).flatMap((s) => s?.frames ?? []));
-    const widths = (manifest.breakpoints ?? []).map((id) => BREAKPOINT_WIDTHS[id]).filter(Boolean);
-    const order = canvas.order ?? Object.keys(canvas.boards ?? {});
+    const pages = Array.isArray(manifest.pages) ? manifest.pages : [];
+    const widthsOf = (board) =>
+    {
+        const ids = pages.find((p) => p.id === board.page)?.breakpoints ?? manifest.breakpoints ?? [];
+        return ids.map((id) => BREAKPOINT_WIDTHS[id]).filter(Boolean);
+    };
+    const order = [...new Set([...(canvas.order ?? []), ...Object.keys(canvas.boards ?? {})])];
     const wrappersOf = (file) => (manifest.screens?.[file]?.sizes ?? []).filter((wrapper) => canvas.boards?.[wrapper]);
     const wrappers = new Set(Object.keys(manifest.screens ?? {}).flatMap(wrappersOf));
     const near = (a, b) => Math.abs(a - b) <= 40;
@@ -143,7 +186,7 @@ function boardsToCheck(manifest, canvas, only, canvasRoot = '.')
                 return { file, board, sizes };
             }
             const covered = wrappersOf(file).map((wrapper) => canvas.boards[wrapper].w);
-            for (const width of widths)
+            for (const width of widthsOf(board))
             {
                 if (!near(width, board.w) && !covered.some((w) => near(w, width)))
                 {
@@ -732,7 +775,7 @@ async function checkProject(page, project, options)
                     rec = newStep(pad(n), `${file} @${size.width}`);
                     rec.status = 'fail';
                     rec.error = String(e?.message ?? e).slice(0, 300);
-                    if (/did not answer/.test(rec.error))
+                    if (/did not answer|timed out/i.test(rec.error))
                     {
                         await closePage(ctx.page).catch(() =>
                         {});
@@ -810,22 +853,7 @@ function printHashes(project)
 
 function projectArgs()
 {
-    const valued = new Set(['--only', '--theme', '--date', '--compare']);
-    const out = [];
-    for (let i = 2; i < process.argv.length; i++)
-    {
-        const a = process.argv[i];
-        if (valued.has(a))
-        {
-            i += 1;
-            continue;
-        }
-        if (!a.startsWith('--'))
-        {
-            out.push(a);
-        }
-    }
-    return out.length ? out : [process.cwd()];
+    return positionals.length ? positionals : [process.cwd()];
 }
 
 async function main()
@@ -837,7 +865,7 @@ async function main()
         console.error(bad.error);
         process.exit(2);
     }
-    if (flag('hashes'))
+    if (opts.hashes)
     {
         for (const project of projects)
         {
@@ -846,12 +874,12 @@ async function main()
         process.exit(0);
     }
     const options = {
-        only: arg('only') ? arg('only').split(',') : null,
-        theme: arg('theme', 'render'),
-        date: arg('date', today()),
-        takeShots: !flag('no-shots'),
-        fixHeights: flag('fix-heights'),
-        against: arg('compare', null),
+        only: opts.only ? opts.only.split(',') : null,
+        theme: opts.theme ?? 'render',
+        date: opts.date ?? today(),
+        takeShots: !opts['no-shots'],
+        fixHeights: opts['fix-heights'],
+        against: opts.compare ?? null,
     };
     const browser = await launchChrome({ headless: true });
     const page = await openPage(browser, {

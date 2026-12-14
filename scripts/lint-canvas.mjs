@@ -2,6 +2,7 @@
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, basename, resolve, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const slopRules = JSON.parse(readFileSync(join(here, 'slop-rules.json'), 'utf8')).map((r) => ({
@@ -94,7 +95,7 @@ const canvasOf = (dir) =>
     return canvasCache.get(dir);
 };
 
-export const kitScope = (absPath, manifest) =>
+export const kitScope = (absPath, manifest, fallbackPage = null) =>
 {
     const kits = Object.entries(manifest?.kits ?? {});
     if (kits.length < 2)
@@ -134,7 +135,7 @@ export const kitScope = (absPath, manifest) =>
     {
         const boards = canvasOf(dirname(absPath))?.boards ?? {};
         const base = stem.split('.')[0];
-        const page = boards[file]?.page ?? boards[`${base}.dc.html`]?.page;
+        const page = boards[file]?.page ?? boards[`${base}.dc.html`]?.page ?? fallbackPage;
         const pages = Array.isArray(manifest.pages) ? manifest.pages : [];
         home = pages.find((p) => p.id === page)?.kit ?? kits.find(([, k]) => k.page === page)?.[0] ?? null;
     }
@@ -378,7 +379,7 @@ export const lintText = (text, ctx) =>
     return findings;
 };
 
-const contextFor = (absPath, rel, manifest) =>
+const contextFor = (absPath, rel, manifest, page = null) =>
 {
     const kits = Object.values(manifest?.kits ?? {});
     const known = new Set(kits.flatMap((k) => listOf(k.components).map((c) => c.split('#')[0])));
@@ -395,7 +396,7 @@ const contextFor = (absPath, rel, manifest) =>
         ]),
         siblingExists: (name) => existsSync(join(dirname(absPath), `${name}.dc.html`)),
         kit: kitInfo(dirname(absPath), kits.flatMap((k) => listOf(k.surfaces))),
-        scope: kitScope(absPath, manifest),
+        scope: kitScope(absPath, manifest, page),
         iconFiles,
     };
 };
@@ -484,14 +485,15 @@ const runHook = async () =>
     process.exit(0);
 };
 
-const runCli = (args) =>
+const runCli = (argv) =>
 {
-    const target = resolve(args[0] ?? '.');
+    const { values, positionals } = parseArgs({ args: argv, allowPositionals: true, options: { page: { type: 'string' } } });
+    const target = resolve(positionals[0] ?? '.');
     const manifest = loadManifest(target) ?? loadManifest(process.cwd());
     const files = statSync(target).isDirectory() ? walk(target) : [target];
     const base = statSync(target).isDirectory() ? target : dirname(target);
     const findings = files.flatMap((p) =>
-        lintText(readFileSync(p, 'utf8'), contextFor(p, relative(base, p).split(sep).join('/'), manifest?.data)),
+        lintText(readFileSync(p, 'utf8'), contextFor(p, relative(base, p).split(sep).join('/'), manifest?.data, values.page)),
     );
     if (findings.length)
     {

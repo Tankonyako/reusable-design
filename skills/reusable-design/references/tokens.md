@@ -29,6 +29,8 @@ The canvas's colour pickers and Text style menu read `ds/<folder>/tokens.json`. 
    {"name": "focus-ring", "value": {"light": "#1d4ed8", "dark": "#7aa2ff"}, "usage": "Focus outline, 2px solid; 3:1 on bg and surface."},
    {"name": "on-accent", "value": {"light": "#ffffff", "dark": "#0f1115"}, "usage": "Text on accent."},
    {"name": "danger", "value": {"light": "#b42318", "dark": "#ff8a80"}, "usage": "Errors, destructive."},
+   {"name": "danger-hover", "value": {"light": "#912018", "dark": "#ffa59d"}, "usage": "Destructive action, hovered."},
+   {"name": "danger-press", "value": {"light": "#7a1a14", "dark": "#ffc0ba"}, "usage": "Destructive action, pressed."},
    {"name": "overlay", "value": {"light": "rgba(15,17,21,0.5)", "dark": "rgba(0,0,0,0.6)"}, "usage": "Scrim behind dialogs."}]},
  "type": {"fonts": [],
   "families": {"sans": "\"Inter\", system-ui, sans-serif", "display": "\"Space Grotesk\", \"Inter\", system-ui, sans-serif"},

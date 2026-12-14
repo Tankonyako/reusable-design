@@ -1,0 +1,13 @@
+{
+  "name": "reusable-design",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.12" },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.5.0",
+    "culori": "4.0.2",
+    "pngjs": "7.0.0",
+    "puppeteer-core": "26.1.0",
+    "zod": "4.6.7"
+  }
+}

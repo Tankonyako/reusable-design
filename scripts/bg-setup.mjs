@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { parseArgs } from 'node:util';
 import { existsSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { homedir } from 'node:os';
@@ -6,14 +7,26 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const args = process.argv.slice(2);
-const flag = (n) => args.includes(`--${n}`);
-const opt = (n) =>
+const readArgs = () =>
 {
-    const i = args.indexOf(`--${n}`);
-    return i >= 0 ? args[i + 1] : undefined;
+    try
+    {
+        return parseArgs({
+            allowPositionals: true,
+            options: {
+                check: { type: 'boolean' },
+                model: { type: 'string' },
+            },
+        });
+    }
+    catch (error)
+    {
+        console.error(`${error.message}\n\n${'usage: bg-setup.mjs [--check] [--model birefnet-general]'}`);
+        process.exit(2);
+    }
 };
-const model = opt('model') ?? 'birefnet-general';
+const { values: opts, positionals } = readArgs();
+const model = opts.model ?? 'birefnet-general';
 const venv = process.env.REUSABLE_DESIGN_REMBG_VENV ?? join(homedir(), '.cache', 'reusable-design', 'rembg');
 const bin = join(venv, 'bin', 'rembg');
 const requirements = join(here, 'requirements-rembg.txt');
@@ -32,7 +45,7 @@ const run = (cmd, argv) =>
 };
 const works = () => existsSync(bin) && spawnSync(bin, ['--help'], { encoding: 'utf8' }).status === 0;
 
-if (flag('check'))
+if (opts.check)
 {
     const ok = works();
     console.log(JSON.stringify({ venv, rembg: ok ? bin : null, model, modelDownloaded: existsSync(modelFile) }));

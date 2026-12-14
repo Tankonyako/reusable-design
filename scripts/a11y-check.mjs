@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, resolve, relative, sep, basename } from 'node:path';
+import { parse, converter, clampRgb } from 'culori';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');
@@ -26,68 +27,16 @@ const manifest = manifestPath ? JSON.parse(readFileSync(manifestPath, 'utf8')) :
 const findings = [];
 const add = (level, rule, where, msg) => findings.push({ level, rule, where, msg });
 
-const NAMED = {
-    white: [255, 255, 255, 1], black: [0, 0, 0, 1], transparent: [0, 0, 0, 0], red: [255, 0, 0, 1],
-    gray: [128, 128, 128, 1], grey: [128, 128, 128, 1], silver: [192, 192, 192, 1], navy: [0, 0, 128, 1],
-};
-const alphaOf = (a) => (a == null ? 1 : a.endsWith('%') ? parseFloat(a) / 100 : parseFloat(a));
+const toRgb = converter('rgb');
 const parseColor = (v) =>
 {
-    v = String(v).trim().toLowerCase();
-    let m = v.match(/^#([0-9a-f]{3,8})$/);
-    if (m)
+    const parsed = parse(String(v).trim());
+    if (!parsed)
     {
-        let h = m[1];
-        if (h.length <= 4)
-        {
-            h = [...h].map((c) => c + c).join('');
-        }
-        const n = (i) => parseInt(h.slice(i, i + 2), 16);
-        return [n(0), n(2), n(4), h.length === 8 ? n(6) / 255 : 1];
+        return null;
     }
-    if (NAMED[v])
-    {
-        return NAMED[v];
-    }
-    m = v.match(/^hsla?\(([^)]+)\)$/);
-    if (m)
-    {
-        const p = m[1].split(/[\s,/]+/).filter(Boolean);
-        const h = ((parseFloat(p[0]) % 360) + 360) % 360;
-        const s = parseFloat(p[1]) / 100;
-        const l = parseFloat(p[2]) / 100;
-        const k = (n) => (n + h / 30) % 12;
-        const a = s * Math.min(l, 1 - l);
-        const f = (n) => 255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)));
-        return [f(0), f(8), f(4), alphaOf(p[3])];
-    }
-    m = v.match(/^oklch\(([^)]+)\)$/);
-    if (m)
-    {
-        const p = m[1].split(/[\s,/]+/).filter(Boolean);
-        const L = p[0].endsWith('%') ? parseFloat(p[0]) / 100 : parseFloat(p[0]);
-        const C = p[1].endsWith('%') ? (parseFloat(p[1]) / 100) * 0.4 : parseFloat(p[1]);
-        const H = (parseFloat(p[2]) || 0) * Math.PI / 180;
-        const a = C * Math.cos(H);
-        const b = C * Math.sin(H);
-        const l_ = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
-        const m_ = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
-        const s_ = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
-        const lin = [
-            4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_,
-            -1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_,
-            -0.0041960863 * l_ - 0.7034186147 * m_ + 1.7076147010 * s_,
-        ];
-        const gamma = (x) => 255 * Math.min(1, Math.max(0, x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055));
-        return [...lin.map(gamma), alphaOf(p[3])];
-    }
-    m = v.match(/^rgba?\(([^)]+)\)$/);
-    if (m)
-    {
-        const p = m[1].split(/[\s,/]+/).filter(Boolean).map((x) => (x.endsWith('%') ? parseFloat(x) * 2.55 : parseFloat(x)));
-        return [p[0], p[1], p[2], m[1].includes('%') && p.length > 3 ? p[3] / 255 : p[3] ?? 1];
-    }
-    return null;
+    const c = clampRgb(toRgb(parsed));
+    return [c.r * 255, c.g * 255, c.b * 255, c.alpha ?? 1];
 };
 const over = (fg, bg) => [0, 1, 2].map((i) => fg[i] * fg[3] + bg[i] * (1 - fg[3])).concat(1);
 const lum = (c) =>
@@ -175,7 +124,7 @@ for (const file of [...new Set(tokenFiles)])
             {
                 const bad = !bg ? `${bgName} = ${value(bgName, th)}` : `${fgName} = ${value(fgName, th)}`;
                 add('error', 'contrast-unreadable', `${relative(dirname(manifestPath ?? file), file)} (${th})`,
-                    `cannot read the colour ${bad}: give it as hex, rgb(), hsl() or oklch(), so the pair is checked`);
+                    `cannot read the colour ${bad}: give it as a CSS colour value, so the pair is checked`);
                 continue;
             }
             const r = ratio(over(fg0, over(bg, [255, 255, 255, 1])), over(bg, [255, 255, 255, 1]));

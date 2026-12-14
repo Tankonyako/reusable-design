@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { parseArgs } from 'node:util';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, resolve, dirname, isAbsolute, basename, extname } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
@@ -47,12 +48,13 @@ const MODEL_ALIASES = {
 const KEY_ENV = { openai: 'OPENAI_API_KEY', gemini: 'GEMINI_API_KEY', photoroom: 'PHOTOROOM_API_KEY', fal: 'FAL_KEY' };
 const OPENAI_SIZES = {
     '1:1': '1024x1024', '3:2': '1536x1024', '2:3': '1024x1536', '16:9': '1536x864',
-    '9:16': '864x1536', '4:5': '1024x1280', '5:4': '1280x1024', '21:9': '1792x768',
+    '9:16': '864x1536', '4:5': '1024x1280', '5:4': '1280x1024', '4:3': '1280x960', '3:4': '960x1280',
+    '21:9': '1792x768',
 };
 
 const usage = `usage:
   gen-image.mjs --prompt "<text>" --out <file-stem> [--provider openai|gemini|nano-banana] [--tier draft|standard]
-                [--aspect 1:1|3:2|2:3|16:9|9:16|4:5|5:4|21:9] [--transparent] [--cut] [--model <id|alias>] [--format webp|png|jpeg] [--dry]
+                [--aspect 1:1|3:2|2:3|16:9|9:16|4:5|5:4|4:3|3:4|21:9] [--transparent] [--cut] [--model <id|alias>] [--format webp|png|jpeg] [--dry]
   gen-image.mjs ... --final [--tier max]            final polish the user asked for: high by default, max when named
   gen-image.mjs --batch <jobs.json> [--final] [--dry] jobs.json: [{"prompt","out","aspect?","tier?","provider?","model?","transparent?","cut?"}]
   gen-image.mjs --remove-bg <file>... [--bg-provider local|openai|photoroom|fal] [--dry]
@@ -60,28 +62,43 @@ const usage = `usage:
   gen-image.mjs --models [--json]
 Config: <project>/.design/image-gen.json  {"provider","tier","envFile","outDir","tiers","prices","removeBg"}`;
 
-const args = process.argv.slice(2);
-const opt = (name) =>
+const readArgs = () =>
 {
-    const i = args.indexOf(`--${name}`);
-    return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : undefined;
-};
-const optList = (name) =>
-{
-    const i = args.indexOf(`--${name}`);
-    if (i < 0)
+    try
     {
-        return [];
+        return parseArgs({
+            allowPositionals: true,
+            options: {
+                aspect: { type: 'string' },
+                batch: { type: 'string' },
+                'bg-provider': { type: 'string' },
+                cost: { type: 'boolean' },
+                cut: { type: 'boolean' },
+                dry: { type: 'boolean' },
+                final: { type: 'boolean' },
+                format: { type: 'string' },
+                help: { type: 'boolean' },
+                json: { type: 'boolean' },
+                model: { type: 'string' },
+                models: { type: 'boolean' },
+                out: { type: 'string' },
+                prompt: { type: 'string' },
+                provider: { type: 'string' },
+                'remove-bg': { type: 'boolean' },
+                since: { type: 'string' },
+                tier: { type: 'string' },
+                transparent: { type: 'boolean' },
+            },
+        });
     }
-    const out = [];
-    for (let k = i + 1; k < args.length && !args[k].startsWith('--'); k++)
+    catch (error)
     {
-        out.push(args[k]);
+        console.error(`${error.message}\n\n${usage}`);
+        process.exit(2);
     }
-    return out;
 };
-const flag = (name) => args.includes(`--${name}`);
-if (!args.length || flag('help'))
+const { values: opts, positionals } = readArgs();
+if ((!positionals.length && !Object.keys(opts).length) || opts.help)
 {
     console.log(usage);
     process.exit(0);
@@ -226,6 +243,10 @@ const resolveJob = (job, final) =>
         base.model = model;
     }
     const aspect = job.aspect ?? '1:1';
+    if (!OPENAI_SIZES[aspect])
+    {
+        throw new Error(`aspect "${aspect}" is not one of ${Object.keys(OPENAI_SIZES).join(', ')}`);
+    }
     const transparent = job.transparent === true;
     if (transparent && provider !== 'openai')
     {
@@ -478,7 +499,7 @@ const sinceOf = (s) =>
 
 const costReport = () =>
 {
-    const since = sinceOf(opt('since'));
+    const since = sinceOf(opts.since);
     const entries = readLog().filter((e) => !since || new Date(e.at) >= since);
     const rows = {};
     let total = 0;
@@ -508,12 +529,12 @@ const costReport = () =>
         unpriced: unknown,
         rows: Object.values(rows).map((r) => ({ ...r, usd: cents(r.usd) })),
     };
-    if (flag('json'))
+    if (opts.json)
     {
         console.log(JSON.stringify(report));
         return;
     }
-    console.log(`Image spend${since ? ` since ${opt('since')}` : ''}: ${usd(total)} for ${entries.length} image(s)${unknown ? `, ${unknown} without a price (add them under "prices" in image-gen.json)` : ''}`);
+    console.log(`Image spend${since ? ` since ${opts.since}` : ''}: ${usd(total)} for ${entries.length} image(s)${unknown ? `, ${unknown} without a price (add them under "prices" in image-gen.json)` : ''}`);
     for (const r of report.rows)
     {
         console.log(`  ${r.op.padEnd(9)} ${String(r.model).padEnd(28)} ${String(r.tier ?? '').padEnd(8)} x${String(r.count).padEnd(4)} ${usd(r.usd)}`);
@@ -543,7 +564,7 @@ const modelsReport = () =>
     const keys = Object.fromEntries(
         Object.entries(KEY_ENV).map(([provider, name]) => [name, Boolean(readKey(provider))]),
     );
-    if (flag('json'))
+    if (opts.json)
     {
         return console.log(JSON.stringify({ models: out, keys }));
     }
@@ -590,7 +611,7 @@ const runAll = async (tasks, fn) =>
     };
     await Promise.all(Array.from({ length: Math.min(3, tasks.length) }, worker));
     const all = readLog().reduce((s, e) => s + (entryCost(e) ?? 0), 0);
-    const label = flag('dry') ? 'estimated' : 'this run';
+    const label = opts.dry ? 'estimated' : 'this run';
     console.log(`cost: ${usd(total)} ${label}${unpriced ? ` (+${unpriced} unpriced)` : ''} · project total ${usd(all)}`);
     return failed;
 };
@@ -603,32 +624,32 @@ const fatal = (error) =>
 process.on('uncaughtException', fatal);
 process.on('unhandledRejection', fatal);
 
-const dry = flag('dry');
-const final = flag('final');
+const dry = opts.dry;
+const final = opts.final;
 let failed = 0;
-if (flag('cost'))
+if (opts.cost)
 {
     costReport();
 }
-else if (flag('models'))
+else if (opts.models)
 {
     modelsReport();
 }
-else if (flag('remove-bg'))
+else if (opts['remove-bg'])
 {
-    const files = optList('remove-bg');
+    const files = positionals;
     if (!files.length)
     {
         console.error('--remove-bg needs one or more files');
         process.exit(2);
     }
-    failed = await runAll(files, (f) => cutFile(f, opt('bg-provider'), dry));
+    failed = await runAll(files, (f) => cutFile(f, opts['bg-provider'], dry));
 }
 else
 {
-    const jobs = opt('batch')
-        ? JSON.parse(readFileSync(resolve(opt('batch')), 'utf8'))
-        : [{ prompt: opt('prompt'), out: opt('out'), provider: opt('provider'), tier: opt('tier'), aspect: opt('aspect'), model: opt('model'), format: opt('format'), transparent: flag('transparent'), cut: flag('cut'), cutProvider: opt('bg-provider') }];
+    const jobs = opts.batch
+        ? JSON.parse(readFileSync(resolve(opts.batch), 'utf8'))
+        : [{ prompt: opts.prompt, out: opts.out, provider: opts.provider, tier: opts.tier, aspect: opts.aspect, model: opts.model, format: opts.format, transparent: opts.transparent, cut: opts.cut, cutProvider: opts['bg-provider'] }];
     failed = await runAll(jobs, (job) => generate(job, { dry, final }));
 }
 process.exit(failed ? 1 : 0);

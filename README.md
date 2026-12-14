@@ -15,6 +15,12 @@ Each skill is also a slash command:
 
 ## Install
 
+The scripts use a few npm packages (`package.json`, pinned, with a lockfile). Installed from a git marketplace, Claude Code installs them by itself. Installed from this local folder, install them once here, and again after `package.json` changes:
+
+```bash
+npm ci --ignore-scripts
+```
+
 ```bash
 claude plugin marketplace add /Users/macbookpro/PhpstormProjects/cc_design_skill
 ```
@@ -49,20 +55,20 @@ scripts/
 ├── render-check.mjs     every artboard and breakpoint rendered locally: measurements, screenshots, pixel compare
 ├── local-canvas.mjs     local server for the canvas copy, /_blob/ images from manifest.assets
 ├── local-runtime.js     support.js for local renders: the .dc.html format (holes, sc-if, sc-for, dc-import, state)
-├── chrome.mjs           dependency-free CDP client for headless Chrome (Node 22 WebSocket)
-├── png-stitch.mjs       joins screenshot segments of tall frames into one PNG (zlib only)
+├── chrome.mjs           headless Chrome through puppeteer-core (your installed Chrome, no download)
+├── png-stitch.mjs       joins screenshot segments of tall frames into one PNG (pngjs)
 ├── lint-canvas.mjs      linter, CLI and PreToolUse hook (colours, kit redraws, headings, imports, slop)
 ├── a11y-check.mjs       token contrast in every theme, names, labels, alt, heading order, targets
 ├── tokens-css.mjs       tokens.json to tokens.css, with responsive text sizes
 ├── kit-layout.mjs       kit page, screen rows and brainstorm rounds on the canvas
 ├── icons.mjs            ui-icon from Phosphor, Lucide, Tabler, Heroicons or Material, plus custom SVGs
 ├── gen-image.mjs        OpenAI and Nano Banana images in draft/standard/high/max, cost log, background removal
-├── mcp-images.mjs       images MCP server (generate_images, remove_background, image_cost, image_models)
+├── mcp-images.mjs       images MCP server on the MCP SDK (generate_images, remove_background, image_cost, image_models)
 ├── bg-setup.mjs         local rembg + BiRefNet environment
 └── session-context.mjs  SessionStart summary of the manifest
 ```
 
-Scripts are Node ESM with no dependencies. Code style: Allman braces, 4 spaces, single quotes, semicolons, about 120 columns, no explanatory comments.
+Scripts are Node ESM (Node 22.12+). Packages: `@modelcontextprotocol/server` and `zod` (image tools server), `puppeteer-core` and `pngjs` (render check), `culori` (contrast check). The hooks (`session-context.mjs`, `lint-canvas.mjs`) use none, so they work before `npm ci`. Code style: Allman braces, 4 spaces, single quotes, semicolons, about 120 columns, no explanatory comments.
 
 ## Lint by hand
 

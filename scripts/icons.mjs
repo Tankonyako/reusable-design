@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { parseArgs } from 'node:util';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -62,21 +63,43 @@ Names are the project's own (cart, telescope, close…). Each resolves through t
 own name; --add close=x maps and adds in one step. --custom copies a single-colour SVG to .design/icons/ and
 embeds it. Writes <root>/project/ui-icon.dc.html (per-page kit: ui-<page>-icon.dc.html) and kits.<id>.icons.`;
 
-const args = process.argv.slice(2);
-const opt = (name) =>
+const readArgs = () =>
 {
-    const i = args.indexOf(`--${name}`);
-    return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : undefined;
+    try
+    {
+        return parseArgs({
+            allowPositionals: true,
+            options: {
+                add: { type: 'string' },
+                custom: { type: 'string' },
+                dry: { type: 'boolean' },
+                help: { type: 'boolean' },
+                kit: { type: 'string' },
+                map: { type: 'string' },
+                remove: { type: 'string' },
+                search: { type: 'string' },
+                set: { type: 'string' },
+                sets: { type: 'boolean' },
+                update: { type: 'boolean' },
+                weight: { type: 'string' },
+            },
+        });
+    }
+    catch (error)
+    {
+        console.error(`${error.message}\n\n${usage}`);
+        process.exit(2);
+    }
 };
-const flag = (name) => args.includes(`--${name}`);
-const list = (name) => (opt(name) ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+const { values: opts, positionals } = readArgs();
+const list = (value) => (value ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 
-if (flag('help') || !args.length)
+if (opts.help || (!positionals.length && !Object.keys(opts).length))
 {
     console.log(usage);
     process.exit(0);
 }
-if (flag('sets'))
+if (opts.sets)
 {
     for (const [id, s] of Object.entries(SETS))
     {
@@ -85,7 +108,7 @@ if (flag('sets'))
     process.exit(0);
 }
 
-const project = resolve(args[0].startsWith('--') ? '.' : args[0]);
+const project = resolve(positionals[0] ?? '.');
 const manifestPath = join(project, '.design', 'manifest.json');
 if (!existsSync(manifestPath))
 {
@@ -95,14 +118,14 @@ if (!existsSync(manifestPath))
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 const kitIds = Object.keys(manifest.kits ?? {});
 const baseKits = kitIds.filter((id) => !manifest.kits[id].extends);
-if (!opt('kit') && kitIds.length > 1 && baseKits.length !== 1)
+if (!opts.kit && kitIds.length > 1 && baseKits.length !== 1)
 {
     console.error(`this canvas has several kits (${kitIds.join(', ')}): pass --kit <id> for the kit whose ui-icon to change`);
     process.exit(2);
 }
-const kitId = opt('kit') ?? (kitIds.length > 1 ? baseKits[0] : kitIds[0]) ?? 'main';
+const kitId = opts.kit ?? (kitIds.length > 1 ? baseKits[0] : kitIds[0]) ?? 'main';
 manifest.kits ??= {};
-if (!manifest.kits[kitId] && !opt('kit') && !Object.keys(manifest.kits).length)
+if (!manifest.kits[kitId] && !opts.kit && !Object.keys(manifest.kits).length)
 {
     manifest.kits[kitId] = { prefix: 'ui-', components: {} };
 }
@@ -113,7 +136,7 @@ if (!kit)
     process.exit(1);
 }
 const current = kit.icons ?? {};
-const setId = opt('set') ?? current.set ?? 'phosphor';
+const setId = opts.set ?? current.set ?? 'phosphor';
 const set = SETS[setId];
 if (!set)
 {
@@ -121,7 +144,7 @@ if (!set)
     process.exit(2);
 }
 const switching = current.set && current.set !== setId;
-const weight = opt('weight') ?? (switching ? 'regular' : current.weight ?? 'regular');
+const weight = opts.weight ?? (switching ? 'regular' : current.weight ?? 'regular');
 if (!set.weights.includes(weight))
 {
     console.error(`${setId} has no weight "${weight}" (${set.weights.join(', ')})`);
@@ -137,7 +160,7 @@ const jsonFetch = async (url) =>
     }
     return r.json();
 };
-const version = switching || !current.version || flag('update')
+const version = switching || !current.version || opts.update
     ? (await jsonFetch(`https://data.jsdelivr.com/v1/packages/npm/${set.pkg}/resolved?specifier=latest`)).version
     : current.version;
 const listing = await jsonFetch(`https://data.jsdelivr.com/v1/packages/npm/${set.pkg}@${version}?structure=flat`);
@@ -160,10 +183,10 @@ const suggest = (name, all) =>
     return all.filter((n) => terms.some((t) => n.includes(t))).sort((a, b) => a.length - b.length).slice(0, 6);
 };
 
-if (opt('search'))
+if (opts.search)
 {
     const all = setNames();
-    for (const raw of list('search'))
+    for (const raw of list(opts.search))
     {
         const term = raw.toLowerCase();
         const needle = needleOf(term);
@@ -174,7 +197,7 @@ if (opt('search'))
 }
 
 const maps = { ...(switching ? {} : current.map ?? {}) };
-for (const m of list('map'))
+for (const m of list(opts.map))
 {
     const [k, v] = m.split('=');
     if (k && v)
@@ -182,7 +205,7 @@ for (const m of list('map'))
         maps[k] = v;
     }
 }
-for (const a of list('add'))
+for (const a of list(opts.add))
 {
     const [k, v] = a.split('=');
     if (k && v)
@@ -190,10 +213,10 @@ for (const a of list('add'))
         maps[k] = v;
     }
 }
-const remove = new Set(list('remove'));
+const remove = new Set(list(opts.remove));
 const custom = { ...(current.custom ?? {}) };
 const customSrc = {};
-for (const c of list('custom'))
+for (const c of list(opts.custom))
 {
     const [k, file] = c.split('=');
     if (!k || !file || !existsSync(resolve(file)))
@@ -218,7 +241,7 @@ for (const k of Object.keys(custom))
         delete custom[k];
     }
 }
-const names = [...new Set([...(current.names ?? []), ...list('add').map((a) => a.split('=')[0]), ...Object.keys(custom)])]
+const names = [...new Set([...(current.names ?? []), ...list(opts.add).map((a) => a.split('=')[0]), ...Object.keys(custom)])]
     .filter((n) => !remove.has(n));
 if (!names.length)
 {
@@ -443,7 +466,7 @@ if (unfetched.length)
     console.error(`download failed for ${unfetched.join(', ')}: nothing was written, run the same command again`);
     process.exit(1);
 }
-if (flag('dry'))
+if (opts.dry)
 {
     console.log(`DRY ${summary}`);
     process.exit(missing.length ? 1 : 0);

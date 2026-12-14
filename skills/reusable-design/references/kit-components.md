@@ -91,7 +91,7 @@ return { ...look, label: this.props.label ?? 'Button', disabled, opacity: disabl
 
 ## Defaults are neutral
 
-A `data-props` default is what every screen gets when it leaves the prop out, so optional copy props (`hint`, `helper`, `caption`, `badge`) default to empty. The demo frame and the category frame pass example copy explicitly (`<dc-import name="ui-text-field" hint="We send your tickets here.">`). Only props a component cannot render without (a button's `label`, a card's `title`) carry sample text as their default.
+A `data-props` default is what every screen gets when it leaves the prop out, so optional copy props (`hint`, `helper`, `caption`, `badge`) default to empty. The demo frame and the category frame pass example copy explicitly (`<dc-import name="ui-text-field" hint="We send your tickets here.">`). Only props a component cannot render without (a button's `label`, a card's `title`) carry sample text as their default. An optional slot left empty renders nothing: wrap an image, media box, badge or caption in `sc-if` on its prop, so a card without `image` has no empty grey box where the picture would be.
 
 ## Content that wraps arbitrary markup
 
@@ -135,7 +135,7 @@ For one canvas holding parts that belong together but need different components,
 
 - **One token set** (`main.tokens`) for all kits. An area that needs other values (denser rows, a second accent) gets extra tokens in the same `tokens.json`, never its own copy.
 - **Pages**: each area kit has its own page ("UI kit — Site", "UI kit — Dashboard") or a kit row on its screens page; the base kit has its own. `pages[].kit` names the kit each screens page uses, and the lint's `kit-scope` rule blocks a `site` screen importing a `dash` component (or the base kit importing an area kit).
-- **Where a new component goes**: used by one area → that area's kit. Used by both → the base kit. When an area component turns out to be needed by the other area, move it: rename `ui-dash-x` to `ui-x`, update every import and the manifest, and move its demo frame to the base kit page.
+- **Where a new component goes**: used by one area → that area's kit. Used by both → the base kit. When an area component turns out to be needed by the other area, move it, all in one task: write `ui-x.dc.html` with the old content (its own class prefix too), change every `dc-import name="ui-dash-x"` to `ui-x`, move its manifest entry (with `usedBy`) to the base kit and its `kit.css` rules to the base section, delete the old local file, run `kit-layout.mjs` (it drops the old frame and places the new one on the base kit page), lint, and publish with `remove: ["project/ui-dash-x.dc.html"]` in the same `publish_files` call.
 - **Icons**: `ui-icon` belongs to the base kit; `icons.mjs` writes it there by default. Areas import it.
 - **Setup**: build the base kit first (foundations and controls), then each area kit with only what that area needs.
 
@@ -146,7 +146,7 @@ Components are grouped into **categories**, in this order: Foundations, then the
 1. **Label**: a `title1` note with the category name (`"kind":"title1"`, `"page"`: the kit page's id, `maxW` = the block's width).
 2. **Demo frames** (`per-component` only): one artboard per component, in a row, 80 px apart. Each `boards` entry has a `title` (e.g. "Button"), which shows on its name strip.
 3. **Category frame**: 120 px under the demo row, full block width. It shows all of the category's components in all variants and states, each row labelled with the component and variant names. File names:
-   - `per-component`: `ui-cat-<category>.dc.html`, containing only `dc-import`s of the category's components
+   - `per-component`: `ui-cat-<category>.dc.html`. Its components appear only as `dc-import`s; the row labels, section headings and layout wrappers around them are plain markup with kit classes
    - `per-category`: the category file itself (`ui-<category>.dc.html` with no `part`), placed here, with no demo row above it
 
 **Foundations** holds the base pieces every other category imports: `ui-icon` always, `ui-logo` when there is a brand. They are its demo row, so the block is published first and nothing waits on a later category. `ui-icon` is always its own file, also under `per-category`. `ui-logo` under `per-category` is a part of `ui-foundations.dc.html`; a part that needs another part of the same file renders that markup from a shared helper in its own logic instead of importing itself. Then `ui-cat-foundations.dc.html` with:
