@@ -19,7 +19,8 @@ The canvas is the truth for artboard contents; the manifest is the truth for *wh
   "look": { "name": "liquid glass", "allow": ["gradient-wash", "glow"] },
   "pages": [
     { "id": "kit", "name": "UI kit", "role": "kit", "kit": "main" },
-    { "id": "app", "name": "Tallyo", "role": "screens", "kit": "main" }
+    { "id": "app", "name": "Tallyo", "role": "screens", "kit": "main" },
+    { "id": "brainstorm", "name": "Brainstorm", "role": "brainstorm" }
   ],
   "kits": {
     "main": {

@@ -4,7 +4,7 @@ Patterns that mark a design as machine-made. Each one is cut unless the user's b
 
 ## Decoration
 - **Badges and pills** saying New, Beta, AI, Pro, Popular, Coming soon, a version number. A real status in a data table is not slop; a decorative one is. **lint: badge**
-- Tracked-caps eyebrows above headings ("FEATURES", "HOW IT WORKS"). **lint: eyebrow**
+- Tracked-caps eyebrows above headings ("FEATURES", "HOW IT WORKS"), whether made with `text-transform` or typed in capitals with letter-spacing; a logo wordmark is exempt. **lint: eyebrow**
 - 01 / 02 / 03 numbering on sections or cards. **lint: numbered-eyebrow**
 - Accent bar on the left edge of cards. **lint: left-border-card**
 - Gradient text; gradient washes and blobs; purple-to-blue anything. **lint: gradient-text, gradient-wash**
@@ -18,7 +18,7 @@ Patterns that mark a design as machine-made. Each one is cut unless the user's b
 ## Copy
 - Filler verbs: unlock, supercharge, seamless, elevate, revolutionize, empower, effortless, next-level, cutting-edge, game-changer. **lint: slogan-words**
 - Lorem ipsum. **lint: lorem (error)**
-- Invented stats, logos of real companies, testimonials, star ratings in marketing copy. Write `[YOUR METRIC]` instead. Inside product UI (a dashboard's counts, a driver's stops) believable sample values are expected; mark them once as sample data.
+- Invented stats, logos of real companies, testimonials, star ratings in marketing copy. Write `[YOUR METRIC]` instead. Inside product UI (a dashboard's counts, a driver's stops), and live readings a marketing page shows from the product (today's water temperature, the next session, a price), believable sample values are expected; mark them once as sample data.
 - Three-word slogans as section titles. A heading states its point.
 
 ## Layout

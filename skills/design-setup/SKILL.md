@@ -41,7 +41,7 @@ Leave out any question already answered. Tag every call `"metadata": {"source": 
 6. **Look** (skip if a brand or existing system was given), header "Look": three concrete directions for this product, each naming its ground, accent and type, e.g. "White, cobalt, Inter". Other takes brand hexes. Avoid the anti-slop palettes. Used only if the tokens are new.
 7. **Starter kit**, header "Components", multiSelect: "Which component categories should the kit start with?"
    - "Controls (Recommended)": button, text field, select, checkbox
-   - "Navigation": nav bar, tabs, breadcrumb
+   - "Navigation": nav bar, tabs, breadcrumb. Mark it "(Recommended)" too for a website, which needs a nav bar on every page
    - "Content": card surface, list row, stat, avatar
    - "Feedback": alert, empty state, dialog
 
@@ -90,7 +90,7 @@ Nobody to answer (headless, subagent, timed out)? Take every Recommended option 
    - `launch`: `{"view":"canvas","page":"<kit page>"}`
    - `Main.dc.html` is reserved for the first real screen (usually the home or landing page), so setup writes no screens. The screens pages stay empty until the user asks for one.
 6. **Starter kit**, laid out per `kit-components.md` (Storage, The kit page):
-   - Before the first script runs, write the manifest skeleton (`v`, `root`, `types`, `canvas`, `kits.<id>` with `prefix`, `storage`, `tokens`, `categories`); step 7 completes it. `icons.mjs` and `kit-layout.mjs` read it.
+   - Before the first script runs, write `canvas.json` (step 5) and the manifest skeleton (`v`, `root`, `types`, `canvas`, `kits.<id>` with `prefix`, `storage`, `tokens`, `categories`); step 7 completes it. `icons.mjs` and `kit-layout.mjs` read both; `icons.mjs` adds the `ui-icon` frame only when `canvas.json` exists.
    - Foundations first: `ui-icon` and, for a brand, `ui-logo`. The icon list is chosen for this project every time, never copied from another project or a fixed list:
      1. List what the project needs: the controls of the chosen starter categories (a select needs a chevron, a dialog a close, an alert its status icons), then the product's own nouns and actions from the brief and the planned pages (a sushi menu: fish, bowl, chili; an observatory: telescope, moon, ticket).
      2. Look them up in the chosen set in one call: `node <plugin>/scripts/icons.mjs <project> --set <set> --search telescope,moon,ticket,…`. It prints matches per term.

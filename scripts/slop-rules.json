@@ -14,6 +14,15 @@
     "message": "tracked-caps eyebrow above a heading: cut it or use a plain sentence-case label"
   },
   {
+    "id": "eyebrow",
+    "where": "markup",
+    "level": "warn",
+    "flags": "",
+    "skip": "logo",
+    "pattern": "<(p|span|div|small|h[1-6])\\b[^>]*style=\"[^\"]*letter-spacing\\s*:\\s*(?!0[;\"\\s]|normal|-)[^\"]*\"[^>]*>\\s*[A-Z][A-Z0-9&·'’.,/ -]{3,}\\s*<",
+    "message": "capitals typed with letter-spacing (a tracked-caps eyebrow or masthead): cut it or use a plain sentence-case label"
+  },
+  {
     "id": "gradient-text",
     "where": "style",
     "level": "warn",

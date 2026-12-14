@@ -152,9 +152,11 @@ if (opt('search'))
     {
         const term = raw.toLowerCase();
         const needle = setId === 'material' ? term.replace(/-/g, '_') : term.replace(/_/g, '-');
-        const hint = HINTS[term]?.[setId];
+        const hints = Object.entries(HINTS)
+            .filter(([k, v]) => k.includes(term) && v[setId])
+            .map(([k, v]) => (k === v[setId] ? k : `${k}=${v[setId]}`));
         const found = [...new Set(all.filter((n) => n.includes(needle)))].sort((a, b) => a.length - b.length);
-        const head = hint ? `hint ${hint}; ` : '';
+        const head = hints.length ? `hints ${hints.slice(0, 8).join(', ')}; ` : '';
         console.log(`${term}: ${head}${found.slice(0, 24).join(', ') || 'none in ' + setId}`);
     }
     process.exit(0);

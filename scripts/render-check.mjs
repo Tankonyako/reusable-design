@@ -90,6 +90,13 @@ function readTitle(file)
     return match ? match[1].trim() : null;
 }
 
+function matchesOnly(file, term)
+{
+    const stem = playId(file);
+    const bare = term.replace(/\*$/, '').replace(/\.dc\.html$/, '');
+    return file === term || stem === bare || stem.startsWith(bare + (term.endsWith('*') || bare.endsWith('-') ? '' : '-'));
+}
+
 function boardsToCheck(manifest, canvas, only)
 {
     const widths = (manifest.breakpoints ?? []).map((id) => BREAKPOINT_WIDTHS[id]).filter(Boolean);
@@ -99,7 +106,7 @@ function boardsToCheck(manifest, canvas, only)
     const near = (a, b) => Math.abs(a - b) <= 40;
     return order
         .filter((file) => canvas.boards?.[file] && !file.startsWith('ds/'))
-        .filter((file) => !only || only.includes(playId(file)) || only.includes(file))
+        .filter((file) => !only || only.some((term) => matchesOnly(file, term)))
         .map((file) =>
         {
             const board = canvas.boards[file];
@@ -624,8 +631,13 @@ function writeReport(meta, outDir)
 async function checkProject(page, project, options)
 {
     const { projectDir, manifest, canvasRoot, index } = project;
-    const outDir = path.join(projectDir, '.design', 'checks', options.date, options.theme);
+    const dayDir = path.join(projectDir, '.design', 'checks', options.date, options.theme);
+    const outDir = options.only ? path.join(dayDir, 'only') : dayDir;
     fs.mkdirSync(outDir, { recursive: true });
+    for (const name of fs.readdirSync(outDir).filter((n) => /\.png$|^meta\.json$|^report\.md$/.test(n)))
+    {
+        fs.rmSync(path.join(outDir, name));
+    }
     const meta = {
         theme: options.theme,
         date: options.date,
@@ -648,6 +660,13 @@ async function checkProject(page, project, options)
         console.log(`${rec.status.toUpperCase().padEnd(4)} ${rec.id} ${rec.title}${rec.error ? ' :: ' + rec.error : ''}${failed}${warned}`);
     };
     const boards = boardsToCheck(manifest, index, options.only);
+    if (options.only && !boards.length)
+    {
+        meta.error = `--only ${options.only.join(',')} matched no board in canvas.json`;
+        console.error('FAIL ' + meta.error);
+        writeReport(meta, outDir);
+        return false;
+    }
     const server = await startServer(canvasRoot, blobMap(projectDir, manifest));
     try
     {

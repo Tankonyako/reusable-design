@@ -286,7 +286,7 @@ export const lintText = (text, ctx) =>
         }
     }
 
-    for (const r of slopRules.filter((x) => !allow.has(x.id)))
+    for (const r of slopRules.filter((x) => !allow.has(x.id) && !(x.skip && basename(rel).includes(x.skip))))
     {
         const scope = r.where === 'style' ? styleChunks(body) : [{ s: body, i: 0 }];
         for (const { s, i } of scope)

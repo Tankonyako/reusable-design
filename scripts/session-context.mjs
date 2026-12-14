@@ -53,6 +53,8 @@ const lines = [
     `Canvas: ${m.canvas?.title ?? '?'} ${m.canvas?.url ?? ''} (slug ${m.canvas?.slug ?? '?'}), local files in ${m.root ?? '?'}.`,
     `Scope ${m.scope ?? '?'}, kit scope ${m.kitScope ?? '?'}, kit placement ${m.kitPlacement ?? '?'}; pages: ${(m.pages ?? []).map((p) => `${p.id}(${p.role})`).join(', ') || '?'}; platform ${m.platform ?? '?'}; breakpoints ${(m.breakpoints ?? []).join(', ') || 'not set'}.`,
     ...kits,
+    ...(m.brainstorm?.rounds ?? []).filter((r) => !r.picked).map((r) =>
+        `Brainstorm round "${r.topic ?? r.id}" on page ${m.brainstorm.page ?? 'brainstorm'} is waiting for the user's pick: ${(r.files ?? []).join(', ')} (design-brainstorm skill, steps 7-8).`),
     'Before ANY design work on this canvas, invoke the reusable-design skill. Screens mount kit components with <dc-import>, colour with var(--token), text with t-* classes; never redraw a kit component.',
 ];
 const out = { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: lines.join('\n') } };
